@@ -61,11 +61,11 @@ struct OurDaysCard {
       }
       Column() {
         Column() {
-          Text(this.title).fontSize(11).fontColor(this.titleColor).maxLines(2).width('100%')
+          Text(this.title).fontSize(12).fontFamily('HarmonyOS Sans').fontWeight(FontWeight.Normal).fontColor(this.titleColor).maxLines(2).width('100%')
           Stack({ alignContent: Alignment.Start }) {
-            Text(this.body).fontSize(this.bodyFont).fontFamily('HarmonyOS Sans').fontColor(this.textColor).width('100%')
+            Text(this.body).fontSize(this.bodyFont).fontFamily('HarmonyOS Sans').fontWeight(FontWeight.Normal).fontColor(this.textColor).width('100%')
           }.layoutWeight(1).width('100%').padding({ top: 8 }).clip(true).onSizeChange((_old: SizeOptions, area: SizeOptions) => this.reportLayout(area))
-          Text(this.caption).fontSize(9).fontColor(this.captionColor).maxLines(1).width('100%')
+          Text(this.caption).fontSize(11).fontFamily('HarmonyOS Sans').fontWeight(FontWeight.Normal).fontColor(this.captionColor).maxLines(1).width('100%')
         }.alignItems(HorizontalAlign.Start).layoutWeight(1).width('100%')
         .onClick(() => {
           postCardAction(this, { action: 'router', abilityName: 'EntryAbility', params: { widgetTarget: this.target, widgetOwner: String(this.owner) } });
@@ -73,13 +73,13 @@ struct OurDaysCard {
         Row() {
           if (this.hasItem && this.canRead && this.layoutKey === this.actualLayoutKey) {
             Button({ type: ButtonType.Normal }) {
-              Text(this.reading ? '标记中…' : this.readFailed ? '↻ 重试' : this.readCount > 1 ? '✓ 已读这 ' + this.readCount + ' 条' : '✓ 已读').fontSize(11).fontColor(this.captionColor).width('100%').textAlign(TextAlign.Start)
+              Text(this.reading ? '标记中…' : this.readFailed ? '↻ 重试' : this.readCount > 1 ? '✓ 已读这 ' + this.readCount + ' 条' : '✓ 已读').fontSize(12).fontFamily('HarmonyOS Sans').fontWeight(FontWeight.Normal).fontColor(this.captionColor).width('100%').textAlign(TextAlign.Start)
             }.padding(0).backgroundColor(Color.Transparent).borderRadius(0).layoutWeight(1).height(32).enabled(!this.reading).onClick(() => {
               this.readCard();
             })
           } else { Blank().layoutWeight(1) }
           Stack() {
-            Text('↻').fontSize(22).fontColor(this.captionColor).rotate({ angle: this.refreshAngle }).animation({ duration: 800, curve: Curve.Linear })
+            Text('↻').fontSize(20).fontFamily('HarmonyOS Sans').fontWeight(FontWeight.Normal).fontColor(this.captionColor).rotate({ angle: this.refreshAngle }).animation({ duration: 800, curve: Curve.Linear })
           }.width(36).height(32).onClick(() => {
             this.refreshCard();
           })

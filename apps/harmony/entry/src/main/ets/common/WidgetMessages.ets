@@ -17,7 +17,7 @@ export function fitWidgetMessages(items: WidgetItem[], geometry: WidgetGeometry)
     return paragraph.getHeight() + 2 * geometry.font <= geometry.height;
   };
   try {
-    const minimum: number = fits('• ' + items[0].text, 12) ? 12 : 10;
+    const minimum: number = fits('• ' + items[0].text, 13) ? 13 : 11;
     if (!fits('• ' + items[0].text, minimum)) return result;
     result.font = minimum;
     let body: string = '';
@@ -27,7 +27,7 @@ export function fitWidgetMessages(items: WidgetItem[], geometry: WidgetGeometry)
     }
     if (result.items.length) {
       result.body = body;
-      for (const size of [20, 18, 16, 14, 12, 10]) { if (size >= minimum && fits(body, size)) { result.font = size; break; } }
+      for (const size of [18, 17, 16, 15, 14, 13, 12, 11]) { if (size >= minimum && fits(body, size)) { result.font = size; break; } }
     }
   } catch { result.items = []; }
   return result;
