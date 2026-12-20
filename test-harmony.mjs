@@ -58,7 +58,7 @@ test('鸿蒙卡片已读与刷新经系统包装、原生请求及真实数据�
   f.setFetch(async request=>{if(request.method==='POST')await new Promise(resolve=>releaseRead=resolve);return backend.route({method:request.method},new URL(request.url),user(2),request.content?JSON.parse(request.content):{},()=>{});});service.session(c,2,'session='+'a'.repeat(64));await service.refresh(c);
   const tasks=[],refresh=service.refresh.bind(service);service.refresh=(...args)=>{const task=refresh(...args);tasks.push(task);return task;};
   const form=stripTypeScriptTypes(readFileSync('apps/harmony/entry/src/main/ets/widget/OurDaysFormAbility.ets','utf8').replace(/^import .*;\r?\n/gm,''),{mode:'transform'}).replaceAll('export default ',''),Ability=new Script(form+';OurDaysFormAbility;').runInNewContext({FormExtensionAbility:class{context=c;},HarmonyWidget:service,console:{info(){},error(){}}}),ability=new Ability();
-  const cardSource=readFileSync('apps/harmony/entry/src/main/ets/widget/OurDaysCard.ets','utf8'),method=cardSource.slice(cardSource.indexOf('  private refreshCard('),cardSource.indexOf('  build()')),Card=new Script(stripTypeScriptTypes('class Card {refreshAngle=0;hasItem=true;reading=false;canRead=true;layoutKey="measured";actualLayoutKey="measured";readItems=JSON.stringify([{type:"note",id:'+id+'}]);owner=2;itemType="note";itemId='+id+';'+method+'};Card;',{mode:'transform'})).runInNewContext({postCardAction:(_card,event)=>ability.onFormEvent('121',deliveredFormMessage(event)),console:{info(){}}}),card=new Card();
+  const cardSource=readFileSync('apps/harmony/entry/src/main/ets/widget/OurDaysCard.ets','utf8'),method=cardSource.slice(cardSource.indexOf('  private refreshCard('),cardSource.indexOf('  build()')),Card=new Script(stripTypeScriptTypes('class Card {refreshAngle=0;hasItem=true;reading=false;fitReady=true;fittedCount=1;fitOwner=2;completedSource="measured";sourceKey(){return "measured";}fittedItems=JSON.stringify([{type:"note",id:'+id+'}]);owner=2;itemType="note";itemId='+id+';'+method+'};Card;',{mode:'transform'})).runInNewContext({postCardAction:(_card,event)=>ability.onFormEvent('121',deliveredFormMessage(event)),console:{info(){}}}),card=new Card();
   card.readCard();for(let i=0;!releaseRead&&i<20;i++)await new Promise(resolve=>setImmediate(resolve));assert.ok(releaseRead);assert.equal(service.currentView(c).reading,true);assert.equal(service.currentView(c).hasItem,true);assert.equal(db.prepare('SELECT read_at FROM widget_notes WHERE id=?').get(id).read_at,null);
   card.reading=true;card.readCard();assert.equal(tasks.length,1);assert.deepEqual(JSON.parse(f.requests.at(-1).content),{items:[{type:'note',id}]});releaseRead();await tasks[0];assert.ok(db.prepare('SELECT read_at FROM widget_notes WHERE id=?').get(id).read_at);assert.equal(service.currentView(c).reading,false);assert.equal(service.currentView(c).hasItem,false);assert.equal(f.pushed.at(-1).data.hasItem,false);
   const next=backend.route({method:'POST'},new URL('https://love.example/api/widget/notes'),user(1),{text:'刷新之后的新留言'},()=>{}).id;card.refreshCard();assert.equal(card.refreshAngle,360);assert.equal(tasks.length,2);await tasks[1];assert.equal(f.requests.at(-1).method,'GET');assert.equal(service.currentView(c).itemId,next);assert.equal(f.pushed.at(-1).data.body,'刷新之后的新留言');
@@ -181,8 +181,8 @@ test('鸿蒙文档启动适配兼容旧网页，但不影响外站和子框架',
  for(const [origin,main,enabled] of [['https://love.11215739.xyz:11961',true,true],['https://evil.example',true,false],['https://love.11215739.xyz:11961',false,false]]){
   const styles=[],navigator={userAgent:'Mozilla/5.0 OpenHarmony'},window={};window.top=main?window:{};
   new Script(bootstrap).runInNewContext({location:{origin},window,navigator,MutationObserver:class{observe(){}},document:{querySelectorAll:()=>[],getElementById:()=>null,createElement:()=>({}),documentElement:{append:style=>styles.push(style)},addEventListener:()=>{}}});
-  assert.equal(navigator.userAgent.includes('OurDaysHarmony/10918'),enabled);assert.equal(styles.length,enabled?1:0);
-  if(enabled){assert.match(navigator.userAgent,/OurDaysAndroid\/10811/);assert.equal(styles[0].rel,'stylesheet');assert.equal(styles[0].href,'https://love.11215739.xyz:11961/__ourdays_harmony__/appearance.css?build=10918');}
+  assert.equal(navigator.userAgent.includes('OurDaysHarmony/10919'),enabled);assert.equal(styles.length,enabled?1:0);
+  if(enabled){assert.match(navigator.userAgent,/OurDaysAndroid\/10811/);assert.equal(styles[0].rel,'stylesheet');assert.equal(styles[0].href,'https://love.11215739.xyz:11961/__ourdays_harmony__/appearance.css?build=10919');}
  }
 });
 
@@ -196,7 +196,7 @@ test('鸿蒙内置CSS仅拦截指定同源GET子资源，遵守服务器style-sr
  class Response{setResponseData(value){this.body=value;}setResponseMimeType(value){this.mime=value;}setResponseEncoding(value){this.encoding=value;}setResponseCode(value){this.status=value;}setReasonMessage(){}setResponseHeader(value){this.headers=value;}}
  const Harness=new Script(code).runInNewContext({...constants,commandPath,WebResourceResponse:Response});
  for(const [url,verb,main,allowed] of [
-  ['https://love.11215739.xyz:11961/__ourdays_harmony__/appearance.css?build=10918','GET',false,true],
+  ['https://love.11215739.xyz:11961/__ourdays_harmony__/appearance.css?build=10919','GET',false,true],
   ['https://evil.example/__ourdays_harmony__/appearance.css','GET',false,false],
   ['https://love.11215739.xyz:11961/style.css','GET',false,false],
   ['https://love.11215739.xyz:11961/__ourdays_harmony__/appearance.css','POST',false,false],
@@ -211,9 +211,9 @@ test('鸿蒙加载后补注入复用已安装适配，丢失样式可恢复',()=
  const bootstrap=new Script(source+';HARMONY_BOOTSTRAP;').runInNewContext({});
  let style=null,appends=0,observers=0,refreshes=0;
  const window={dispatchEvent:()=>refreshes++};window.top=window;
- const context=createContext({location:{origin:'https://love.11215739.xyz:11961'},window,navigator:{userAgent:'OurDaysHarmony/10918'},Event:class{},MutationObserver:class{constructor(){observers++;}observe(){}},document:{getElementById:()=>style,createElement:()=>({}),documentElement:{append:node=>{style=node;appends++;}},querySelectorAll:()=>[],addEventListener:()=>{}}});
+ const context=createContext({location:{origin:'https://love.11215739.xyz:11961'},window,navigator:{userAgent:'OurDaysHarmony/10919'},Event:class{},MutationObserver:class{constructor(){observers++;}observe(){}},document:{getElementById:()=>style,createElement:()=>({}),documentElement:{append:node=>{style=node;appends++;}},querySelectorAll:()=>[],addEventListener:()=>{}}});
  const run=()=>new Script(bootstrap).runInContext(context);
- run();assert.equal(window.__ourdaysHarmonyBootstrap,'10918');assert.equal(appends,1);const initialObservers=observers;
+ run();assert.equal(window.__ourdaysHarmonyBootstrap,'10919');assert.equal(appends,1);const initialObservers=observers;
  run();assert.equal(appends,1);assert.equal(observers,initialObservers);assert.equal(refreshes,1);
  style=null;run();assert.equal(appends,2);assert.equal(observers,initialObservers);
 });
@@ -367,8 +367,8 @@ test('鸿蒙消息排版只选择完整前缀，长文及字体放大不会把�
 
 test('鸿蒙已读仅发送当前完成排版的消息，尺寸变化等待确认时拒绝旧操作',()=>{
  const source=readFileSync('apps/harmony/entry/src/main/ets/widget/OurDaysCard.ets','utf8'),method=source.slice(source.indexOf('  private readCard('),source.indexOf('  build()')),events=[];
- const Card=new Script(stripTypeScriptTypes('class Card {hasItem=true;reading=false;canRead=false;layoutKey="old";actualLayoutKey="new";readItems=JSON.stringify([{type:"note",id:5},{type:"chat",id:8}]);owner=1;'+method+'};Card;',{mode:'transform'})).runInNewContext({postCardAction:(_card,event)=>events.push(event),console:{info(){}}}),card=new Card();
- card.readCard();assert.equal(events.length,0);card.canRead=true;card.readCard();assert.equal(events.length,0);card.layoutKey='new';card.readCard();assert.equal(events.length,1);assert.equal(events[0].params.widgetAction,'read-batch');assert.deepEqual(JSON.parse(events[0].params.items),[{type:'note',id:5},{type:'chat',id:8}]);
+ const Card=new Script(stripTypeScriptTypes('class Card {hasItem=true;reading=false;fitReady=false;fittedCount=2;fitOwner=1;completedSource="old";sourceKey(){return "new";}fittedItems=JSON.stringify([{type:"note",id:5},{type:"chat",id:8}]);owner=1;'+method+'};Card;',{mode:'transform'})).runInNewContext({postCardAction:(_card,event)=>events.push(event),console:{info(){}}}),card=new Card();
+ card.readCard();assert.equal(events.length,0);card.fitReady=true;card.readCard();assert.equal(events.length,0);card.completedSource='new';card.readCard();assert.equal(events.length,1);assert.equal(events[0].params.widgetAction,'read-batch');assert.deepEqual(JSON.parse(events[0].params.items),[{type:'note',id:5},{type:'chat',id:8}]);
 });
 
 
@@ -376,4 +376,28 @@ test('鸿蒙字号随完整内容密度浮动，稀疏内容放大而多条内�
  const {fitWidgetMessages:fit}=harmonyWidgetFixture(),geometry={width:180,height:110,font:1},row=id=>({id,type:'note',text:'今天也想你呀',target:'notes'}),single=fit([row(1)],geometry),many=fit([row(1),row(2),row(3)],geometry);
  assert.equal(single.font,18);assert.equal(single.items.length,1);assert.equal(many.items.length,3);assert.ok(many.font<single.font);assert.ok(many.font>=13);assert.equal(many.body.split('今天也想你呀').length-1,3);
  const long=fit([{...row(1),text:'第一行\n'.repeat(100)},row(2)],geometry);assert.equal(long.items.length,0);
+});
+
+
+test('鸿蒙表单用实际主题字体高度选完整消息，紧凑留白且未测量不能已读',()=>{
+ const source=readFileSync('apps/harmony/entry/src/main/ets/common/WidgetFormFit.ets','utf8').replace(/^import .*;\r?\n/gm,'').replace('export class','class');
+ const Fit=new Script(stripTypeScriptTypes(source+';WidgetFormFit;',{mode:'transform'})).runInNewContext();
+ const items=[{type:'note',id:1,text:'训练回来洗澡，洗完完洗衣服再晾衣服',target:'notes'},{type:'chat',id:2,text:'早安',target:'chat'}];
+ const run=(height,budget=100)=>{const f=new Fit(items,true,budget,120);assert.equal(f.ready,false);assert.equal(f.items.length,0);for(let n=0;!f.ready&&n<40;n++)f.accept(height(f.probeText,f.probeFont));assert.equal(f.ready,true);return f;};
+ // Simulate a wider, taller system theme instead of assuming default font metrics.
+ const themed=run((text,font)=>Math.ceil(text.length*font/110)*font*1.7);
+ assert.equal(themed.topInset,8);assert.ok(themed.items.length>0);assert.ok(Math.ceil(themed.body.length*themed.font/110)*themed.font*1.7+2<=100);assert.ok(themed.body.includes(items[0].text));
+ const huge=run(()=>300);assert.equal(huge.items.length,0);
+ const boundary=run(()=>99);assert.equal(boundary.items.length,0,'reserve actual bottom pixels');
+ const invalid=new Fit(items,true,100,180);invalid.accept(NaN);invalid.accept(0);assert.equal(invalid.ready,false);
+});
+
+
+test('鸿蒙表单忽略旧字号探针及旧消息回调，字体后加载溢出时撤销确认',()=>{
+ const source=readFileSync('apps/harmony/entry/src/main/ets/widget/OurDaysCard.ets','utf8'),method=source.slice(source.indexOf('  private measured('),source.indexOf('  private bodySized('));
+ const Card=new Script(stripTypeScriptTypes('class Card {probeToken=2;activeSource="current";source="current";sourceKey(){return this.source;}availableHeight=100;fitter;next=0;restarts=0;runKey="old";nextProbe(){this.next++;}beginFit(){this.restarts++;}'+method+'};Card;',{mode:'transform'})).runInNewContext(),card=new Card();
+ let accepted=0;card.fitter={ready:false,densityMeasured:false,accept(){accepted++;}};
+ card.measured(1,{height:40});assert.equal(accepted,0);card.source='new';card.measured(2,{height:40});assert.equal(accepted,0);
+ card.source='current';card.measured(2,{height:40});assert.equal(accepted,1);assert.equal(card.next,1);
+ card.fitter.ready=true;card.measured(2,{height:105});assert.equal(card.restarts,1);assert.equal(card.runKey,'');
 });

@@ -10,6 +10,7 @@ function updateCalendarHub(){
  if(!['calendar','agreements'].includes(view))hideHubHint();
 }
 if(calendarHubPlatform!=='mobile')$('.view-switch').insertBefore($('#agreements-open'),$('#chat-open'));
+if(navigator.userAgent.includes('OurDaysHarmony/'))$('#agreements-view').setAttribute('data-page-scroll','');
 $('#calendar-hub-calendar').onclick=()=>switchView('calendar');
 const hubDialogOpen=()=>Boolean(document.querySelector('dialog[open]'));
 function hubGestureTarget(target){return target instanceof Element&&!target.closest('input,textarea,select,a,nav,#calendar-hub-switcher,#day-detail,button:not(.day),.agreement-check,.agreement-card-footer');}

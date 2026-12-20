@@ -120,6 +120,7 @@ export class HarmonyWidget {
     const view: WidgetView = widgetView(state, auth.owner, appearance.preset, cache.offline);
     if (state && state.owner === auth.owner && view.hasItem) {
       const items: WidgetItem[] = state.items || (state.item ? [state.item] : []);
+      view.messageItems = JSON.stringify(items.slice(0, 8)); view.unreadCount = state.unreadCount;
       try {
         const geometry: WidgetGeometry = JSON.parse(HarmonyWidget.text(context, 'layout-' + id + '.json')) as WidgetGeometry;
         const fit: WidgetMessageFit = fitWidgetMessages(items, geometry); view.body = fit.body; view.readCount = fit.items.length; view.bodyFont = fit.font; view.canRead = fit.items.length > 0;

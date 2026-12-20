@@ -12,7 +12,7 @@ export function fitWidgetMessages(items: WidgetItem[], geometry: WidgetGeometry)
   const result: WidgetMessageFit = new WidgetMessageFit(); if (!items.length || geometry.width <= 0 || geometry.height <= 0) return result;
   const fits = (value: string, size: number): boolean => {
     const builder: text.ParagraphBuilder = new text.ParagraphBuilder({ wordBreak: text.WordBreak.BREAK_WORD }, text.FontCollection.getGlobalInstance());
-    builder.pushStyle({ fontSize: size * geometry.font, fontFamilies: ['HarmonyOS Sans'] }); builder.addText(value);
+    builder.pushStyle({ fontSize: size * geometry.font }); builder.addText(value);
     const paragraph: text.Paragraph = builder.build(); paragraph.layout(geometry.width);
     return paragraph.getHeight() + 2 * geometry.font <= geometry.height;
   };
