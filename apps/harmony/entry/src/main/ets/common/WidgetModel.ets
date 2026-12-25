@@ -7,7 +7,7 @@ export interface WidgetState {
 }
 export class WidgetView {
   messageItems: string = '[]'; unreadCount: number = 0;
-  title: string = '朝夕 · 桌面留言';
+  title: string = '岁岁同页 · 桌面留言';
   readCount: number = 0; bodyFont: number = 16; canRead: boolean = false; readItems: string = '[]'; layoutKey: string = '';
   body: string = '打开 App，登录后接收对方的心意';
   caption: string = '轻触打开桌面留言';

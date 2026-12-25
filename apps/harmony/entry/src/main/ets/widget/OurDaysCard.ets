@@ -7,7 +7,7 @@ const storage: LocalStorage = new LocalStorage();
 @Entry(storage)
 @Component
 struct OurDaysCard {
-  @LocalStorageProp('title') title: string = '朝夕 · 桌面留言';
+  @LocalStorageProp('title') title: string = '岁岁同页 · 桌面留言';
   @LocalStorageProp('body') @Watch('sourceChanged') body: string = '打开 App，接收对方的心意';
   @LocalStorageProp('caption') @Watch('sourceChanged') caption: string = '轻触打开桌面留言';
   @LocalStorageProp('messageItems') @Watch('sourceChanged') messageItems: string = '[]';

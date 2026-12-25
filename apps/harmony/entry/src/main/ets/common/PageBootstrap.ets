@@ -218,21 +218,30 @@ export const HARMONY_LAYOUT: string = `(()=>{
 // This compatibility marker describes the shared UI/voice protocol, not the OS.
 export const HARMONY_BOOTSTRAP: string = `(()=>{
   if(location.origin!=='https://love.11215739.xyz:11961'||window!==window.top)return;
-  if(window.__ourdaysHarmonyBootstrap==='10919'){window.__ourdaysHarmonyRefresh?.();return;}
+  if(window.__ourdaysHarmonyBootstrap==='10922'){window.__ourdaysHarmonyRefresh?.();return;}
   let agent=navigator.userAgent;
-  if(!agent.includes('OurDaysHarmony/'))agent+=' OurDaysHarmony/10919';
+  if(!agent.includes('OurDaysHarmony/'))agent+=' OurDaysHarmony/10922';
   if(!agent.includes('OurDaysAndroid/'))agent+=' OurDaysAndroid/10811';
   try{Object.defineProperty(navigator,'userAgent',{value:agent,configurable:true});}catch{}
   const hide=()=>{
     document.documentElement?.classList?.add('harmony-shell');
     document.body?.classList.add('harmony-app');
+    if(document.body){
+      document.title='岁岁同页';
+      for(const node of document.querySelectorAll('#login .brand,#app .app-topbar .brand'))node.textContent='岁岁同页';
+      for(const node of document.querySelectorAll('.nav-preview .preview-header'))if(node.firstChild)node.firstChild.nodeValue='岁岁同页 ';
+      document.querySelector('#app .intro .eyebrow')?.remove();
+    }
     if(document.getElementById('ourdays-harmony-style'))return;
     const style=document.createElement('link');style.id='ourdays-harmony-style';style.rel='stylesheet';
-    style.href=location.origin+${JSON.stringify(HARMONY_STYLE_PATH)}+'?build=10919';
+    style.href=location.origin+${JSON.stringify(HARMONY_STYLE_PATH)}+'?build=10922';
     if(document.documentElement)document.documentElement.append(style);
   };
   const selector='#chat-native-record,#chat-native-cancel',commands=new WeakMap();
   const protect=()=>{
+    for(const caption of document.querySelectorAll('.widget-setting-preview > small')){
+      if(caption.textContent?.startsWith('朝夕 · '))caption.textContent='岁岁同页'+caption.textContent.slice(2);
+    }
     for(const node of document.querySelectorAll('[data-widget-background="transparent"]'))node.remove();
     for(const node of document.querySelectorAll(selector)){
       const path=node.getAttribute('href');
@@ -256,5 +265,5 @@ export const HARMONY_BOOTSTRAP: string = `(()=>{
   ${HARMONY_LAYOUT};
   ${HARMONY_SCROLLBARS};
   window.__ourdaysHarmonyRefresh=()=>{hide();protect();window.dispatchEvent(new Event('ourdays-viewport'));};
-  window.__ourdaysHarmonyBootstrap='10919';
+  window.__ourdaysHarmonyBootstrap='10922';
 })()`;

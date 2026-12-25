@@ -99,7 +99,7 @@ test('下载跳转不向其他域名泄漏凭据',async()=>{
 
 test('鸿蒙清单可与双端包一起同步，重复运行不下载未变化的HAP',async()=>{
  const f=fixture();try{
-  const bytes=Buffer.from([0x50,0x4b,0x03,0x04,8,7,6,5]),harmony={packageId:'xyz.ourdays.harmony',versionCode:10801,versionName:'1.8.0',filename:`OurDays-1.8.0-10801-${sha(bytes).slice(0,12)}.hap`,sha256:sha(bytes),size:bytes.length,notes:'鸿蒙测试'};
+  const bytes=Buffer.from([0x50,0x4b,0x03,0x04,8,7,6,5]),harmony={packageId:'xyz.ourdays.suisuitongye',versionCode:10801,versionName:'1.8.0',filename:`OurDays-1.8.0-10801-${sha(bytes).slice(0,12)}.hap`,sha256:sha(bytes),size:bytes.length,notes:'鸿蒙测试'};
   f.manifests.set('harmony.json',harmony);f.files.set(harmony.filename,bytes);
   await syncAppReleases(f.options);assert.equal(await fileHash(path.join(f.target,harmony.filename)),harmony.sha256);assert.equal(await fileHash(path.join(f.target,f.android.filename)),f.android.sha256);
   f.calls.length=0;await syncAppReleases(f.options);assert.equal(f.calls.length,5);assert.ok(!f.calls.some(call=>call.host==='raw.githubusercontent.com'));

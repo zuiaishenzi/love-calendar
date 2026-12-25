@@ -50,7 +50,7 @@ if ($ProjectPath) {
 
 $config = Get-Content -LiteralPath (Join-Path $project 'AppScope/app.json5') -Raw -Encoding UTF8 | ConvertFrom-Json
 $website = Get-Content -LiteralPath (Join-Path $sourceRoot 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-if ($config.app.bundleName -ne 'xyz.ourdays.harmony' -or $config.app.versionName -ne $website.version) { throw 'Harmony identity/version differs from website.' }
+if ($config.app.bundleName -ne 'xyz.ourdays.suisuitongye' -or $config.app.versionName -ne $website.version) { throw 'Harmony identity/version differs from website.' }
 $clientConfig = Get-Content -LiteralPath (Join-Path $project 'entry/src/main/ets/common/ClientConfig.ets') -Raw -Encoding UTF8
 if ($clientConfig -notmatch "VERSION_CODE: number = $($config.app.versionCode);" -or $clientConfig -notmatch "VERSION_NAME: string = '$([regex]::Escape($config.app.versionName))';") { throw 'Harmony native version differs from AppScope.' }
 if ($SigningProfilePath) {

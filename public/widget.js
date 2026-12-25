@@ -8,9 +8,9 @@ function stopWidget(){clearWidgetCards();closeWidgetColorPicker();widgetSettings
 function paintWidgetNotes(){
  const list=$('#widget-notes-list');list.replaceChildren();$('#widget-note-total').textContent=widgetBox==='received'?'留给你的心意，都在这里。':'你写下的牵挂，也被好好收藏。';
  for(const b of document.querySelectorAll('[data-widget-box]'))b.setAttribute('aria-selected',String(b.dataset.widgetBox===widgetBox));
- const query=$('#widget-note-search').value.trim().toLowerCase(),rows=widgetNotes.filter(r=>r.text.toLowerCase().includes(query));let previous='';
- if(!rows.length)list.append(el('p',query?'这一页还没有匹配的留言。':'暂时没有留言，给对方留一句想念吧。','widget-note-empty'));
- for(const row of rows){const date=new Date(row.created).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric'}),group=date+' · '+(row.read_at?'已读':'未读');if(group!==previous){list.append(el('h3',group,'widget-note-date'));previous=group;}
+ let previous='';
+ if(!widgetNotes.length)list.append(el('p','暂时没有留言，给对方留一句想念吧。','widget-note-empty'));
+ for(const row of widgetNotes){const date=new Date(row.created).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric'}),group=date+' · '+(row.read_at?'已读':'未读');if(group!==previous){list.append(el('h3',group,'widget-note-date'));previous=group;}
   const card=el('article',undefined,'widget-note-card'+(row.read_at?' is-read':'')),mark=el('button',row.read_at?'✓':'','widget-note-check'),body=el('div'),meta=el('small',(widgetBox==='received'?row.sender_name:row.recipient_name)+' · '+new Date(row.created).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit'}));
   mark.type='button';mark.setAttribute('aria-pressed',String(Boolean(row.read_at)));mark.setAttribute('aria-label',widgetBox==='sent'?(row.read_at?'对方已读':'对方未读'):row.read_at?'恢复这条留言为未读':'标记这条留言已读');mark.disabled=widgetBox==='sent';mark.onclick=async()=>{const owner=currentUser?.id,restore=Boolean(row.read_at),box=widgetBox;mark.disabled=true;try{await api(restore?'/api/widget/unread':'/api/widget/read','POST',{type:'note',id:row.id});if(owner!==currentUser?.id||widgetHistoryOwner!==owner)return;row.read_at=restore?null:Date.now();if(view==='notes'&&widgetBox===box){paintWidgetNotes();$('#widget-note-status').textContent=restore?'已恢复未读，会重新出现在你的桌面待阅留言中。':'已标记为已读。';}nativeWidget('refresh');}catch(e){if(owner===currentUser?.id&&view==='notes'&&widgetBox===box){$('#widget-note-status').textContent=e.message;mark.disabled=false;}}};body.append(el('p',row.text),meta);card.append(mark,body);list.append(card);
  }
@@ -18,10 +18,10 @@ function paintWidgetNotes(){
 }
 async function loadWidgetNotes(append=false){
  const owner=currentUser?.id,request=++widgetRequest;if(!owner)return;$('#widget-note-status').textContent='';
- try{const data=await api('/api/widget/notes?'+new URLSearchParams({box:widgetBox,...(append&&widgetNotes.length?{before:widgetNotes.at(-1).id}:{})}));if(owner!==currentUser?.id||request!==widgetRequest||view!=='notes')return;widgetHistoryOwner=owner;widgetNotes=append?[...widgetNotes,...data.items]:data.items;widgetMore=data.more;paintWidgetNotes();}catch(e){if(owner===currentUser?.id&&view==='notes')$('#widget-note-status').textContent=e.message;}
+ try{const data=await api('/api/widget/notes?'+new URLSearchParams({box:widgetBox,...(append&&widgetNotes.length?{before:widgetNotes.at(-1).id}:{})}));if(owner!==currentUser?.id||request!==widgetRequest||view!=='notes')return;widgetHistoryOwner=owner;widgetNotes=append?[...widgetNotes,...data.items]:data.items;widgetMore=data.more;paintWidgetNotes();if(!append)$('#widget-note-history').scrollTop=0;}catch(e){if(owner===currentUser?.id&&view==='notes')$('#widget-note-status').textContent=e.message;}
 }
-function openWidgetNotes(){if(!currentUser)return;menuOpen(false);widgetHistoryOwner=currentUser.id;widgetNotes=[];widgetMore=false;$('#widget-note-search').value='';paintWidgetNotes();return switchView('notes');}
-$('#widget-notes-open').onclick=openWidgetNotes;$('#widget-notes-close').onclick=()=>switchView('calendar');$('#widget-note-search').oninput=paintWidgetNotes;
+function openWidgetNotes(){if(!currentUser)return;menuOpen(false);widgetHistoryOwner=currentUser.id;widgetNotes=[];widgetMore=false;paintWidgetNotes();return switchView('notes');}
+$('#widget-notes-open').onclick=openWidgetNotes;$('#widget-notes-close').onclick=()=>switchView('calendar');
 for(const b of document.querySelectorAll('[data-widget-box]'))b.onclick=()=>{widgetBox=b.dataset.widgetBox;widgetNotes=[];paintWidgetNotes();loadWidgetNotes();};
 $('#widget-notes-more').onclick=()=>loadWidgetNotes(true);
 $('#widget-note-form').onsubmit=async event=>{event.preventDefault();if(widgetBusy)return;const owner=currentUser?.id,text=event.target.elements.text.value;widgetBusy=true;paintWidgetNotes();try{await api('/api/widget/notes','POST',{text});if(owner!==currentUser?.id)return;event.target.reset();widgetBox='sent';await loadWidgetNotes();$('#widget-note-status').textContent='已经把这份心意送给对方。';nativeWidget('refresh');}catch(e){if(owner===currentUser?.id)$('#widget-note-status').textContent=e.message;}finally{widgetBusy=false;if(owner===currentUser?.id)paintWidgetNotes();}};

@@ -149,7 +149,10 @@ test('鸿蒙 HAP 清单与 Android 隔离，发布、导入和下载保留哈希
   run('publish-app.mjs',[file,source,'10801','1.8.0','鸿蒙测试','harmony']);
   run('import-app-release.mjs',[source,target]);
   const info=JSON.parse(readFileSync(path.join(target,'harmony.json'),'utf8'));
-  assert.equal(validateRelease(info,'harmony').packageId,'xyz.ourdays.harmony');
+  const {app}=JSON.parse(readFileSync('apps/harmony/AppScope/app.json5','utf8'));
+  assert.equal(info.packageId,app.bundleName);
+  assert.throws(()=>validateRelease({...info,packageId:'xyz.ourdays.harmony'},'harmony'));
+  assert.equal(validateRelease(info,'harmony').packageId,'xyz.ourdays.suisuitongye');
   assert.throws(()=>validateRelease(info,'android'));assert.throws(()=>releaseDefinition('__proto__'));
   assert.throws(()=>validateRelease({...info,filename:'../bad.hap'},'harmony'));
   assert.throws(()=>validateRelease({...info,parts:[]},'harmony'));
@@ -158,7 +161,7 @@ test('鸿蒙 HAP 清单与 Android 隔离，发布、导入和下载保留哈希
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
   assert.deepEqual(await (await fetch(origin+'/api/app/update')).json(),{available:false});
   assert.deepEqual(await (await fetch(origin+'/api/app/update?platform=windows')).json(),{available:false});
-  const update=await (await fetch(origin+'/api/app/update?platform=harmony')).json();assert.equal(update.packageId,'xyz.ourdays.harmony');
+  const update=await (await fetch(origin+'/api/app/update?platform=harmony')).json();assert.equal(update.packageId,'xyz.ourdays.suisuitongye');
   const response=await fetch(origin+update.downloadUrl);assert.equal(response.headers.get('content-type'),'application/octet-stream');
   assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'),info.sha256);
   const head=await fetch(origin+update.downloadUrl,{method:'HEAD'});assert.equal(head.headers.get('content-length'),String(bytes.length));assert.equal((await head.arrayBuffer()).byteLength,0);
@@ -181,8 +184,8 @@ test('鸿蒙文档启动适配兼容旧网页，但不影响外站和子框架',
  for(const [origin,main,enabled] of [['https://love.11215739.xyz:11961',true,true],['https://evil.example',true,false],['https://love.11215739.xyz:11961',false,false]]){
   const styles=[],navigator={userAgent:'Mozilla/5.0 OpenHarmony'},window={};window.top=main?window:{};
   new Script(bootstrap).runInNewContext({location:{origin},window,navigator,MutationObserver:class{observe(){}},document:{querySelectorAll:()=>[],getElementById:()=>null,createElement:()=>({}),documentElement:{append:style=>styles.push(style)},addEventListener:()=>{}}});
-  assert.equal(navigator.userAgent.includes('OurDaysHarmony/10919'),enabled);assert.equal(styles.length,enabled?1:0);
-  if(enabled){assert.match(navigator.userAgent,/OurDaysAndroid\/10811/);assert.equal(styles[0].rel,'stylesheet');assert.equal(styles[0].href,'https://love.11215739.xyz:11961/__ourdays_harmony__/appearance.css?build=10919');}
+  assert.equal(navigator.userAgent.includes('OurDaysHarmony/10922'),enabled);assert.equal(styles.length,enabled?1:0);
+  if(enabled){assert.match(navigator.userAgent,/OurDaysAndroid\/10811/);assert.equal(styles[0].rel,'stylesheet');assert.equal(styles[0].href,'https://love.11215739.xyz:11961/__ourdays_harmony__/appearance.css?build=10922');}
  }
 });
 
@@ -196,7 +199,7 @@ test('鸿蒙内置CSS仅拦截指定同源GET子资源，遵守服务器style-sr
  class Response{setResponseData(value){this.body=value;}setResponseMimeType(value){this.mime=value;}setResponseEncoding(value){this.encoding=value;}setResponseCode(value){this.status=value;}setReasonMessage(){}setResponseHeader(value){this.headers=value;}}
  const Harness=new Script(code).runInNewContext({...constants,commandPath,WebResourceResponse:Response});
  for(const [url,verb,main,allowed] of [
-  ['https://love.11215739.xyz:11961/__ourdays_harmony__/appearance.css?build=10919','GET',false,true],
+  ['https://love.11215739.xyz:11961/__ourdays_harmony__/appearance.css?build=10922','GET',false,true],
   ['https://evil.example/__ourdays_harmony__/appearance.css','GET',false,false],
   ['https://love.11215739.xyz:11961/style.css','GET',false,false],
   ['https://love.11215739.xyz:11961/__ourdays_harmony__/appearance.css','POST',false,false],
@@ -211,9 +214,9 @@ test('鸿蒙加载后补注入复用已安装适配，丢失样式可恢复',()=
  const bootstrap=new Script(source+';HARMONY_BOOTSTRAP;').runInNewContext({});
  let style=null,appends=0,observers=0,refreshes=0;
  const window={dispatchEvent:()=>refreshes++};window.top=window;
- const context=createContext({location:{origin:'https://love.11215739.xyz:11961'},window,navigator:{userAgent:'OurDaysHarmony/10919'},Event:class{},MutationObserver:class{constructor(){observers++;}observe(){}},document:{getElementById:()=>style,createElement:()=>({}),documentElement:{append:node=>{style=node;appends++;}},querySelectorAll:()=>[],addEventListener:()=>{}}});
+ const context=createContext({location:{origin:'https://love.11215739.xyz:11961'},window,navigator:{userAgent:'OurDaysHarmony/10922'},Event:class{},MutationObserver:class{constructor(){observers++;}observe(){}},document:{getElementById:()=>style,createElement:()=>({}),documentElement:{append:node=>{style=node;appends++;}},querySelectorAll:()=>[],addEventListener:()=>{}}});
  const run=()=>new Script(bootstrap).runInContext(context);
- run();assert.equal(window.__ourdaysHarmonyBootstrap,'10919');assert.equal(appends,1);const initialObservers=observers;
+ run();assert.equal(window.__ourdaysHarmonyBootstrap,'10922');assert.equal(appends,1);const initialObservers=observers;
  run();assert.equal(appends,1);assert.equal(observers,initialObservers);assert.equal(refreshes,1);
  style=null;run();assert.equal(appends,2);assert.equal(observers,initialObservers);
 });

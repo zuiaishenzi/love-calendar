@@ -102,7 +102,7 @@ const server=http.createServer(async(req,res)=>{
       if(!['GET','HEAD'].includes(req.method)&&!['/api/logout','/api/presence'].includes(url.pathname))lifecycle.writable(user.ledger_id);
       if(url.pathname==='/api/memoir/export'&&req.method==='GET'){
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Disposition':"attachment; filename=our-story.html; filename*=UTF-8''%E5%B2%81%E6%9C%88%E6%8B%BE%E5%BF%86.html"});
-        const stream=Readable.from(memoirDocument(db,user.ledger_id));stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy());stream.pipe(res);return;
+        const stream=Readable.from(memoirDocument(db,user.ledger_id,Number(/OurDaysHarmony\/(\d+)/.exec(req.headers['user-agent'])?.[1])>=10921));stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy());stream.pipe(res);return;
       }
       if(url.pathname==='/api/avatar'&&req.method==='POST'){
         const input=await body(req);ensureWritable();
@@ -151,6 +151,26 @@ const server=http.createServer(async(req,res)=>{
       }
       const reminder=url.pathname.match(/^\/api\/reminders\/(\d+)$/);
       if(reminder&&req.method==='DELETE'){const r=db.prepare('DELETE FROM reminders WHERE id=? AND ledger_id=? AND (private_owner IS NULL OR private_owner=?)').run(Number(reminder[1]),user.ledger_id,user.id);if(!r.changes)throw fail(404,'提醒不存在');return send(200,{ok:true});}
+      if(url.pathname==='/api/timeline/index' && req.method==='GET'){
+        const query=(url.searchParams.get('q')||'').trim();
+        if(query.length>100)throw fail(400,'搜索内容过长');
+        const filter=query?` AND (instr(lower(m.title),lower(?))
+          OR EXISTS(SELECT 1 FROM perspectives p WHERE p.memory_id=m.id AND instr(lower(p.body),lower(?)))
+          OR EXISTS(SELECT 1 FROM memory_replies r WHERE r.memory_id=m.id AND instr(lower(r.body),lower(?)))
+          OR EXISTS(SELECT 1 FROM memory_chat_messages c WHERE c.memory_id=m.id AND instr(lower(c.text),lower(?))))`:'';
+        const rows=db.prepare(`SELECT m.id,m.day FROM memories m WHERE m.ledger_id=?${filter} ORDER BY m.day,m.id`)
+          .all(user.ledger_id,...(query?[query,query,query,query]:[]));
+        return send(200,rows);
+      }
+      if(url.pathname==='/api/timeline' && req.method==='GET' && url.searchParams.has('ids')){
+        const ids=url.searchParams.get('ids').split(',');
+        if(ids.length>20||ids.some(id=>!/^\d+$/.test(id)||!Number.isSafeInteger(Number(id))))throw fail(400,'回忆编号无效');
+        const rows=db.prepare(`SELECT m.*,u.name AS author_name FROM memories m JOIN users u ON m.author=u.id
+          WHERE m.ledger_id=? AND m.id IN (${ids.map(()=>'?').join(',')}) ORDER BY m.day,m.id`).all(user.ledger_id,...ids.map(Number));
+        const photos=db.prepare('SELECT id FROM photos WHERE memory_id=? ORDER BY rowid');
+        for(const row of rows){row.photos=photos.all(row.id).map(p=>p.id);attachPerspectives(row);}
+        return send(200,rows);
+      }
       if(url.pathname==='/api/timeline' && req.method==='GET') {
         const rows=db.prepare('SELECT memories.*, users.name AS author_name FROM memories JOIN users ON author=users.id WHERE memories.ledger_id=? ORDER BY day,id').all(user.ledger_id);
         const photos=db.prepare('SELECT photos.id,photos.memory_id FROM photos JOIN memories ON memories.id=photos.memory_id WHERE memories.ledger_id=? ORDER BY photos.rowid').all(user.ledger_id);
@@ -245,6 +265,8 @@ const server=http.createServer(async(req,res)=>{
     files['/agreement-plan-date.js']=['agreement-plan-date.js','text/javascript; charset=utf-8'];
     files['/widget-ui.css']=['widget-ui.css','text/css; charset=utf-8'];
     files['/widget.js']=['widget.js','text/javascript; charset=utf-8'];
+    files['/timeline.js']=['timeline.js','text/javascript; charset=utf-8'];
+    files['/timeline.css']=['timeline.css','text/css; charset=utf-8'];
     files['/utility-pages.css']=['utility-pages.css','text/css; charset=utf-8'];
     files['/page-scrollbars.js']=['page-scrollbars.js','text/javascript; charset=utf-8'];
     files['/stickers.js']=['stickers.js','text/javascript; charset=utf-8'];

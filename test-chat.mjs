@@ -181,10 +181,14 @@ test('回忆回复双方各五条、并发限额、账本隔离、导出与删�
  }finally{await new Promise(r=>server.close(r));db.close();rmSync(dir,{recursive:true,force:true});}
 });
 
-test('回忆录同一天共享日期节点，保留独立回忆卡片',async()=>{
- const source=readFileSync(new URL('./public/app.js',import.meta.url),'utf8'),nodes=new Map();class Node{constructor(tag,text,cls){this.tag=tag;this.text=text;this.cls=cls;this.children=[];}append(...items){this.children.push(...items);}replaceChildren(){this.children=[];}setAttribute(){}}
- const rows=[{id:1,day:'2026-10-07',title:'A'},{id:2,day:'2026-10-07',title:'B'},{id:3,day:'2026-10-08',title:'C'}];const context={timelineVersion:0,view:'timeline',api:async()=>rows,$:key=>{if(!nodes.has(key))nodes.set(key,new Node());return nodes.get(key);},el:(...args)=>new Node(...args),conversation:()=>new Node(),Set};
- const load=runInNewContext(source.slice(source.indexOf('async function loadTimeline(){'),source.indexOf("$('#calendar-view').onclick"))+';loadTimeline',context);await load();const days=nodes.get('#timeline-list').children.filter(n=>n.cls==='timeline-item');assert.equal(days.length,2);assert.equal(days[0].children[0].dateTime,'2026-10-07');assert.equal(days[0].children[1].children.length,2);assert.equal(days[1].children[1].children.length,1);
+test('回忆录同一天共享日期节点，分页前插和裁剪后保留独立回忆卡片',()=>{
+ const source=readFileSync(new URL('./public/timeline.js',import.meta.url),'utf8');
+ const group=runInNewContext(source.slice(source.indexOf(' function groupDates('),source.indexOf(' function cardFor('))+';groupDates',{el:()=>({})});
+ const card=day=>({dataset:{day},querySelector(){return this.date;},prepend(date){this.date=date;date.remove=()=>delete this.date;}});
+ const a=card('2026-10-07'),b=card('2026-10-07'),c=card('2026-10-08');
+ group([b,c]);assert.equal(b.date.dateTime,'2026-10-07');
+ group([a,b,c]);assert.equal(a.date.dateTime,'2026-10-07');assert.equal(b.date,undefined);assert.equal(c.date.dateTime,'2026-10-08');
+ group([b,c]);assert.equal(b.date.dateTime,'2026-10-07');
 });
 
 test('回忆卡片展示继续回应入口、已有回复及点击行为',()=>{
@@ -368,7 +372,7 @@ test('回忆提示在对方记录视角或回应后隐藏，回忆录始终隐�
  assert.equal(hasInvite({perspectives:[own,peer]}),false);
  assert.equal(hasInvite({perspectives:[own],replies:[{author:2}]}),false);
  assert.equal(hasInvite({perspectives:[own]},{showInvite:false}),false);
- assert.ok(source.includes('card.append(conversation(r,{showInvite:false}))'));
+ assert.ok(readFileSync(new URL('./public/timeline.js',import.meta.url),'utf8').includes('conversation(row,{showInvite:false})'));
 });
 
 

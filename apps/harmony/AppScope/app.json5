@@ -1,8 +1,8 @@
 {
   "app": {
-    "bundleName": "xyz.ourdays.harmony",
+    "bundleName": "xyz.ourdays.suisuitongye",
     "vendor": "OurDays",
-    "versionCode": 10920,
+    "versionCode": 10922,
     "versionName": "1.9.0",
     "icon": "$media:app_icon",
     "label": "$string:app_name"

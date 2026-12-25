@@ -5,7 +5,25 @@
 .utility-panel{width:100%;max-width:860px;margin:0 auto;padding:26px;border:1px solid #eddee6;border-radius:23px;background:#fffbfd;color:#70515f}
 .utility-page .dialog-heading{margin-bottom:22px}.utility-page .dialog-heading h2{font-size:27px;color:#865b71}.utility-page .dialog-heading>button{font-size:12px;padding:8px 14px;border-radius:12px;color:#a0768e}
 #widget-notes-dialog.utility-page{width:auto;max-width:none;max-height:none;margin:0;padding:14px 10px 28px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
-#widget-notes-dialog.utility-page .utility-panel{background:#faf4f7}
+#app[data-main-view="notes"]{height:var(--chat-viewport-height,100dvh)}
+/* 已安装的鸿蒙客户端会强制整页滚动，留言页只让记录区滚动。 */
+#app #widget-notes-dialog.utility-page{overflow:hidden!important;padding:10px 0 12px;container-type:size}
+#widget-notes-dialog .utility-panel{height:100%;display:flex;flex-direction:column;background:#faf4f7;padding-block:16px}
+#widget-notes-dialog .utility-panel>*{flex:none}
+#widget-notes-dialog #widget-note-history{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d8bdcb transparent}
+#widget-note-total{margin:8px 0}
+#widget-notes-list>.widget-note-date:first-child{margin-top:6px}
+#widget-note-status{margin:5px 0 0}
+#widget-note-status:empty{margin:0}
+@container (max-height:440px){
+ #widget-notes-dialog .utility-panel{padding-block:8px}
+ #widget-notes-dialog .eyebrow,#widget-note-total,#widget-note-form label{display:none}
+ #widget-notes-dialog .dialog-heading{margin-bottom:4px}
+ #widget-notes-dialog #widget-notes-title{font-size:18px}
+ #widget-note-form{padding-top:6px}
+ #widget-note-text{height:42px;padding-inline:9px}
+ #widget-note-send{padding-inline:12px}
+}
 html.page-scrollbars-ready,html.page-scrollbars-ready [data-page-scroll]{scrollbar-width:none!important}
 html.page-scrollbars-ready::-webkit-scrollbar,html.page-scrollbars-ready [data-page-scroll]::-webkit-scrollbar{display:none!important;width:0!important}
 .page-scrollbar{position:fixed;width:5px;z-index:30;border-radius:8px;background:#f5e3df;pointer-events:none}

@@ -38,6 +38,9 @@ test('设置 API：双人注销与取消、只读、头像隔离、纪念册导�
   const photoId=db.prepare('SELECT id FROM photos LIMIT 1').get().id;
   assert.equal((await call('/api/photos/'+photoId+'?size=thumb','GET',undefined,a)).status,200);
   let exportFile=await call('/api/memoir/export','GET',undefined,a);assert.equal(exportFile.status,200);assert.match(exportFile.data,/&lt;script&gt;/);assert.doesNotMatch(exportFile.data,/<script>/);assert.ok(exportFile.data.indexOf('first-view')<exportFile.data.indexOf('second-view'));assert.match(exportFile.data,/data:image\/png;base64/);
+  assert.match(exportFile.data,/朝夕 · OUR DAYS/);
+  const harmonyBook=await fetch(origin+'/api/memoir/export',{headers:{Cookie:a,'User-Agent':'OurDaysHarmony/10921 OurDaysAndroid/10811'}});
+  assert.match(await harmonyBook.text(),/<span class="brand">岁岁同页<\/span>/);
   assert.doesNotMatch((await call('/api/memoir/export','GET',undefined,c)).data,/first-view/);
   assert.equal((await call('/api/lifecycle/code','POST',{purpose:'account-delete'},a)).status,409);
   assert.equal((await call('/api/lifecycle/code','POST',{purpose:'ledger-delete'},a)).status,200);

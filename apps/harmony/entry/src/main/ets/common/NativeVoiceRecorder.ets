@@ -74,7 +74,7 @@ export class NativeVoiceRecorder {
       if (generation !== this.generation || !this.requested) return;
       if (!allowed) {
         this.requested = false;
-        await this.deliver({ error: '麦克风权限被拒绝，请在系统应用权限中允许朝夕使用麦克风' });
+        await this.deliver({ error: '麦克风权限被拒绝，请在系统应用权限中允许岁岁同页使用麦克风' });
         return;
       }
       // Permission UI can temporarily background the Ability. Wait for its

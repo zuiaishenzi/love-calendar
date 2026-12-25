@@ -1,6 +1,6 @@
 export const releasePlatforms=[['latest.json','android'],['windows.json','windows'],['harmony.json','harmony']];
 export function releaseDefinition(platform){
- const definitions={android:{manifest:'latest.json',packageId:'xyz.ourdays.mobile',extension:'apk',limit:100},windows:{manifest:'windows.json',packageId:'xyz.ourdays.desktop',extension:'exe',limit:200},harmony:{manifest:'harmony.json',packageId:'xyz.ourdays.harmony',extension:'hap',limit:100}};
+ const definitions={android:{manifest:'latest.json',packageId:'xyz.ourdays.mobile',extension:'apk',limit:100},windows:{manifest:'windows.json',packageId:'xyz.ourdays.desktop',extension:'exe',limit:200},harmony:{manifest:'harmony.json',packageId:'xyz.ourdays.suisuitongye',extension:'hap',limit:100}};
  if(!Object.hasOwn(definitions,platform))throw Error('平台无效');return definitions[platform];
 }
 export function validateRelease(info,platform){

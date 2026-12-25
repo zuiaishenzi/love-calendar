@@ -120,7 +120,7 @@ struct Index {
       if (command === 'background') result = HarmonyWidget.preset(this.context(), event.value) ? 'saved' : 'login';
       else if (command === 'settings') this.selectWidgetPhoto();
       else if (command === 'pin') {
-        this.getUIContext().getPromptAction().showDialog({ title: '添加朝夕服务卡片', message: '回到手机桌面，长按朝夕图标，选择「服务卡片」，找到「朝夕 · 留言与倒计时」，再点击添加到桌面。也可以在桌面的卡片管理中搜索朝夕。', buttons: [{ text: '知道了', color: '#A16986' }] });
+        this.getUIContext().getPromptAction().showDialog({ title: '添加岁岁同页服务卡片', message: '回到手机桌面，长按岁岁同页图标，选择「服务卡片」，找到「岁岁同页 · 留言与倒计时」，再点击添加到桌面。也可以在桌面的卡片管理中搜索岁岁同页。', buttons: [{ text: '知道了', color: '#A16986' }] });
       }
     }
     event.result.handlePromptConfirm(result); return true;
@@ -189,7 +189,7 @@ struct Index {
       }
       if (generation !== this.webPermissionGeneration) return;
       if (allowed && this.foreground && this.isTrusted() && trusted(request.getOrigin())) request.grant(['TYPE_AUDIO_CAPTURE']);
-      else { request.deny(); this.toast('请在系统应用权限中允许朝夕使用麦克风'); }
+      else { request.deny(); this.toast('请在系统应用权限中允许岁岁同页使用麦克风'); }
     } catch { if (generation === this.webPermissionGeneration) request.deny(); }
     finally { if (generation === this.webPermissionGeneration) this.webPermission = undefined; }
   }

@@ -1,0 +1,62 @@
+#app[data-main-view="timeline"]{height:var(--chat-viewport-height,100dvh);min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#app[data-main-view="timeline"]>.bottom{display:none}
+#app[data-main-view="timeline"] #memoir{width:100%;max-width:860px;margin:0 auto;min-height:0;flex:1 1 0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:thin;scrollbar-color:#cd9eaf transparent}
+#memoir .memoir-heading{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;margin:0;padding:4px 2px;background:#faf8f7;border-bottom:1px solid #eadfe2}
+#memoir .memoir-heading h2{margin:0 auto 0 0;font-size:22px;letter-spacing:2px;color:var(--wine)}
+.memoir-heading button,#timeline-sheet .dialog-heading button,#memoir>button{display:flex;align-items:center;justify-content:center;gap:5px;padding:8px;border:0;background:transparent;color:var(--wine);font-size:14px;min-height:40px}
+.memoir-heading svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.memoir-heading:has(form:not([hidden]))>:is(h2,button){display:none}
+#timeline-search{display:flex;align-items:center;width:100%;gap:4px}
+#timeline-search input{flex:1;min-width:0;margin:0;border-radius:18px;padding:8px 12px;font-size:16px}
+#timeline-feedback,#timeline-summary{font-size:13px;color:#946c7e;margin:10px 0}
+#timeline-feedback:empty{display:none}
+#memoir>button{margin:6px auto}
+#timeline-list{padding:0 3px 32px}
+#memoir .timeline-card{position:relative;background:transparent;border:0;border-radius:0;padding:24px 0 12px}
+#memoir .timeline-card+.timeline-card{border-top:1px solid #eadde1}
+#memoir .timeline-card+.timeline-card:before{content:'♡';position:absolute;top:0;left:50%;transform:translate(-50%,-50%);background:#faf8f7;color:#c897ab;padding:0 12px}
+#memoir .timeline-date{display:block;padding:0;font:14px/24px Georgia,serif;color:#9a6079;letter-spacing:.04em}
+#memoir .timeline-card h3{font-size:22px;line-height:1.5;color:#613849;margin:8px 0 14px}
+#memoir details{position:absolute;right:0;top:16px}
+#memoir summary{list-style:none;padding:10px 6px 10px 14px;color:#95627a;cursor:pointer;letter-spacing:3px}
+#memoir summary::-webkit-details-marker{display:none}
+#memoir .timeline-actions{position:absolute;z-index:3;top:100%;right:0;display:grid;gap:0;min-width:150px;margin:0;padding:5px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 22px #66314916}
+#memoir .timeline-actions button{border:0;padding:12px}
+#memoir .timeline-actions button:hover{background:#f9eef2}
+#memoir .conversation{gap:20px;margin:0 0 14px}
+#memoir .conversation>.perspective{max-width:94%;min-width:0;padding:10px 12px;background:#fffdf9}
+#memoir .conversation>.perspective.mine{background:#f7eaf0}
+#memoir .conversation>.perspective.mine>.perspective-name{text-align:right}
+#memoir .conversation>.perspective:has(.perspective-photos){width:94%}
+#memoir .perspective-name{color:#97667b;font-size:13px}
+#memoir .story-text{font-size:16px;line-height:1.9}
+#memoir .perspective-photos{gap:6px}
+#memoir .perspective-photos .photo-zoom{width:100%;min-width:0;padding:0}
+#memoir .perspective-photos img{width:100%;height:auto;aspect-ratio:4/3;max-height:none;object-fit:cover}
+#memoir .perspective-photos button:only-child{grid-column:1/-1}
+#memoir .perspective-photos button:only-child img{max-height:62vh;object-fit:contain;background:#f5eeee}
+#timeline-sheet{width:min(520px,100%);margin:auto auto 0;max-height:76dvh;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));border:0;border-radius:22px 22px 0 0;background:#fffbfc;color:#75475c;overscroll-behavior:contain}
+#timeline-sheet[open]{display:flex;flex-direction:column}
+#timeline-sheet .dialog-heading{margin:0}
+#timeline-sheet h2{font-size:21px}
+#timeline-months{overflow-y:auto;min-height:0}
+#timeline-months h3{margin:14px 0 8px;font:18px Georgia,serif}
+#timeline-months>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#timeline-months button{padding:12px 4px;border-radius:14px}
+#timeline-months small{display:block;margin-top:4px;opacity:.8;font-size:12px}
+#timeline-months [aria-current]{background:var(--wine);color:white}
+/* The month scrubber temporarily takes the place of the app's page rail. */
+body:has(#timeline-slider:not([hidden]))>:is(.page-scrollbar,.ourdays-scroll-layer){visibility:hidden}
+#timeline-slider{position:fixed;right:0;max-width:24px;top:32%;height:36dvh;z-index:45;display:flex;align-items:center;pointer-events:none}
+#timeline-slider input{writing-mode:vertical-lr;direction:ltr;appearance:none;pointer-events:auto;touch-action:none;cursor:ns-resize;width:100%;min-width:0;height:100%;margin:0;padding:0;border:0;background:linear-gradient(#ead4dd,#ead4dd) center/3px 100% no-repeat}
+#timeline-slider input::-webkit-slider-thumb{appearance:none;background:#aa5b7f;border-radius:8px;width:6px;height:32px}
+#timeline-slider output{position:absolute;right:calc(100% + 6px);white-space:nowrap;border-radius:18px;padding:7px 13px;background:#79435dec;color:white;font-size:13px}
+#timeline-slider:not(.dragging) output{display:none}
+#app.memoir-reading[data-main-view="timeline"]>.app-topbar{display:none}
+body #app.memoir-reading[data-main-view="timeline"]:not([hidden]).nav-bottom{padding-bottom:env(safe-area-inset-bottom,0px)!important}
+#app.memoir-reading #memoir .memoir-heading{position:static}
+@media(min-width:761px){
+ #memoir .timeline-card h3{font-size:26px}
+ #memoir .story-text{font-size:17px}
+}
+#memoir .timeline-card:not(:has(time)) h3{padding-right:44px}
