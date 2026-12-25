@@ -1,9 +1,9 @@
 const memoirReader=(()=>{
  const app=$('#app'),reader=$('#memoir'),list=$('#timeline-list'),heading=reader.querySelector('.memoir-heading');
  const sheet=$('#timeline-sheet'),directory=$('#timeline-directory'),form=$('#timeline-search'),input=form.querySelector('input');
- const slider=$('#timeline-slider'),range=slider.querySelector('input'),feedback=$('#timeline-feedback'),retry=$('#timeline-retry');
+ const slider=$('#timeline-slider'),thumb=slider.querySelector('[role=slider]'),feedback=$('#timeline-feedback'),retry=$('#timeline-retry');
  const before=$('#timeline-before'),next=$('#timeline-next'),batch=20;
- let index=[],months=[],start=0,end=0,query='',busy=false,last=0,dragStart=null,hideTimer,saveTimer;
+ let index=[],months=[],start=0,end=0,query='',busy=false,last=0,drag=null,hideTimer,scrollTime=0,saveTimer;
  const key=()=>'ourdays.memoir.'+currentUser.id;
  const valid=v=>v===timelineVersion&&view==='timeline';
  const monthLabel=month=>month.slice(0,4)+'年'+Number(month.slice(5))+'月';
@@ -72,7 +72,7 @@ const memoirReader=(()=>{
  function controls(){
   before.textContent='更早的回忆';next.textContent='继续阅读';
   before.hidden=!start;next.hidden=end>=index.length;
-  directory.disabled=!months.length;range.max=Math.max(0,months.length-1);
+  directory.disabled=!months.length;thumb.setAttribute('aria-valuemax',Math.max(0,months.length-1));
  }
  async function page(direction,target=0,offset=0){
   if(busy||view!=='timeline')return;
@@ -106,6 +106,7 @@ const memoirReader=(()=>{
    controls();
    if(anchor&&(!reset||target||offset))align(anchor);
    last=reader.scrollTop;
+   syncSlider();
    if(reader.scrollHeight<=reader.clientHeight+80&&end<index.length)requestAnimationFrame(()=>{if(valid(v))page(1);});
   }catch{
    if(valid(v)){
@@ -132,7 +133,7 @@ const memoirReader=(()=>{
    rows.forEach((row,i)=>{
     const name=row.day.slice(0,7);
     if(months.at(-1)?.name!==name)months.push({name,first:i,count:0});
-    months.at(-1).count++;
+    row.month=months.length-1;months.at(-1).count++;
    });
    busy=false;start=end=0;
    if(!rows.length){list.replaceChildren();feedback.textContent='';controls();empty();return;}
@@ -145,6 +146,11 @@ const memoirReader=(()=>{
   ++timelineVersion;busy=false;immersive(false);hideSlider();
   page(0,months[i].first);
  }
+ sheet.addEventListener('click',event=>{
+  if(event.target!==sheet)return;
+  const r=sheet.getBoundingClientRect();
+  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)sheet.close();
+ });
  directory.onclick=()=>{
   const box=$('#timeline-months');box.replaceChildren();
   $('#timeline-summary').textContent=(query?'搜索结果 · ':'')+index.length+' 段回忆 · '+new Set(index.map(r=>r.day)).size+' 个日子';
@@ -175,43 +181,98 @@ const memoirReader=(()=>{
  $('#timeline-cancel').onclick=cancelSearch;
  form.onsubmit=e=>{e.preventDefault();input.blur();search(input.value.trim());};
  before.onclick=()=>page(-1);next.onclick=()=>page(1);
- function displayMonth(){
-  const label=monthLabel(months[range.value].name);
-  slider.querySelector('output').textContent=label;range.setAttribute('aria-valuetext',label);
+ const hint=slider.querySelector('output');
+ function showMonth(i){
+  const label=monthLabel(months[i].name);
+  thumb.setAttribute('aria-valuenow',i);
+  thumb.setAttribute('aria-valuetext',label);
+  if(hint.textContent!==label)hint.textContent=label;
  }
  function hideSlider(){
-  clearTimeout(hideTimer);dragStart=null;slider.classList.remove('dragging');slider.hidden=true;
+  clearTimeout(hideTimer);clearTimeout(drag?.timer);drag=null;scrollTime=0;
+  slider.classList.remove('dragging');slider.style.removeProperty('--rail-opacity');slider.hidden=true;
  }
- function fade(){clearTimeout(hideTimer);hideTimer=setTimeout(hideSlider,1400);}
- function placeSlider(){
-  slider.style.left=Math.ceil(reader.getBoundingClientRect().right)+'px';
+ function travel(){return Math.max(1,slider.clientHeight-thumb.offsetHeight);}
+ function syncSlider(resized=false){
+  if(drag||view!=='timeline'||!index.length||!list.firstElementChild)return;
+  const bounds=reader.getBoundingClientRect(),max=reader.scrollHeight-reader.clientHeight;
+  if(max<=0){slider.hidden=true;return;}
+  // Keep the track still while the navigation slides out of the reading area.
+  slider.style.left=Math.ceil(bounds.right)+'px';
+  if(slider.hidden||resized||!app.classList.contains('memoir-reading')){
+   slider.style.top=(bounds.top+8)+'px';
+   slider.style.height=Math.max(44,bounds.height-16)+'px';
+  }
+  if(slider.hidden)slider.hidden=false;
+  const top=readingTop();
+  // The DOM contains only a moving window. Interpolate inside the visible
+  // card against the complete index so paging cannot reset the thumb.
+  let progress=1,month=months.length-1;
+  for(const card of list.children){
+   const rect=card.getBoundingClientRect();
+   if(rect.bottom<=top)continue;
+   const row=Number(card.dataset.index);
+   if(!index[row])return;
+   month=index[row].month;
+   progress=(row+Math.max(0,(top-rect.top)/rect.height))/index.length;
+   break;
+  }
+  if(!start&&end===index.length)progress=reader.scrollTop/max;
+  else if(end===index.length&&max-reader.scrollTop<1)progress=1;
+  thumb.style.transform='translateY('+progress*travel()+'px)';
+  showMonth(month);
  }
- window.addEventListener('resize',()=>{if(!slider.hidden)placeSlider();});
- range.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0)return;
-  clearTimeout(hideTimer);dragStart=e.clientY;
+ function reveal(delta){
+  const now=performance.now(),speed=Math.abs(delta)/Math.max(8,Math.min(50,now-scrollTime));
+  scrollTime=now;
+  slider.style.setProperty('--rail-opacity',speed<0.24?0:Math.min(1,speed/1.3));
+  clearTimeout(hideTimer);
+  hideTimer=setTimeout(()=>slider.style.removeProperty('--rail-opacity'),320);
+ }
+ window.addEventListener('resize',()=>syncSlider(true));
+ slider.oncontextmenu=e=>e.preventDefault();
+ slider.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||drag||!months.length)return;
+  e.preventDefault();syncSlider();clearTimeout(hideTimer);
+  slider.setPointerCapture(e.pointerId);
+  const current=Number(thumb.getAttribute('aria-valuenow'));
+  drag={id:e.pointerId,y:e.clientY,offset:thumb.getBoundingClientRect().top-slider.getBoundingClientRect().top,current,target:current};
+  drag.timer=setTimeout(()=>{
+   drag.active=true;slider.classList.add('dragging');
+  },260);
  };
- range.onpointermove=e=>{
-  if(dragStart!==null&&e.isPrimary&&Math.abs(e.clientY-dragStart)>2)slider.classList.add('dragging');
+ slider.onpointermove=e=>{
+  if(!drag?.active||drag.id!==e.pointerId)return;
+  const distance=travel(),offset=Math.min(distance,Math.max(0,drag.offset+e.clientY-drag.y));
+  // Start at the month under the reading edge, even on a short last page.
+  const delta=e.clientY-drag.y;
+  if(Math.abs(delta)<2)drag.target=drag.current;
+  else if(delta<0)drag.target=Math.round(drag.current*offset/Math.max(1,drag.offset));
+  else drag.target=drag.current+Math.round((months.length-1-drag.current)*(offset-drag.offset)/Math.max(1,distance-drag.offset));
+  thumb.style.transform='translateY('+offset+'px)';
+  showMonth(drag.target);
  };
- range.oninput=displayMonth;
- range.onchange=()=>jump(Number(range.value));
- range.onpointerup=range.onpointercancel=range.onlostpointercapture=range.onblur=()=>{
-  if(dragStart===null)return;
-  dragStart=null;slider.classList.remove('dragging');fade();
+ function finishDrag(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  const {active,current,target,timer}=drag;
+  clearTimeout(timer);drag=null;slider.classList.remove('dragging');slider.style.removeProperty('--rail-opacity');
+  if(e.type==='pointerup'&&active&&target!==current)jump(target);
+  else syncSlider();
+ }
+ slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=finishDrag;
+ thumb.onkeydown=e=>{
+  const i=Number(thumb.getAttribute('aria-valuenow'));
+  const target={Home:0,End:months.length-1,ArrowUp:i-1,ArrowDown:i+1}[e.key];
+  if(typeof target==='number'){e.preventDefault();jump(target);}
  };
  reader.addEventListener('scroll',()=>{
-  if(view!=='timeline'||dragStart!==null)return;
+  if(view!=='timeline'||drag)return;
   const y=reader.scrollTop,delta=y-last;
   if(!delta)return;
   last=y;
   if(delta<0||y<2)immersive(false);
   else if(innerWidth<1100&&y>180&&form.hidden&&!reader.querySelector('details[open]'))immersive(true);
-  if(months.length>1&&Math.abs(delta)>4){
-   const top=readingTop();
-   const current=Array.from(list.children).find(c=>c.getBoundingClientRect().bottom>top)?.dataset.day?.slice(0,7);
-   range.value=Math.max(0,months.findIndex(m=>m.name===current));displayMonth();placeSlider();slider.hidden=false;fade();
-  }
+  syncSlider();reveal(delta);
   clearTimeout(saveTimer);saveTimer=setTimeout(save,250);
   if(!busy&&retry.hidden){
    if(delta>0&&end<index.length&&reader.scrollHeight-reader.clientHeight-reader.scrollTop<500)page(1);
