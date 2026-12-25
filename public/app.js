@@ -121,7 +121,12 @@ $('#memory-reply-close').onclick=()=>$('#memory-reply-dialog').close();
 $('#memory-reply-dialog').addEventListener('close',()=>{replyingMemory=null;++replyGeneration;});
 $('#memory-reply-form').onsubmit=async event=>{event.preventDefault();const memory=replyingMemory,generation=replyGeneration,form=event.target;if(!memory||replySending)return;replySending=true;$('#memory-reply-send').disabled=true;$('#memory-reply-error').textContent='';try{const rows=await api('/api/memories/'+memory.id+'/replies','POST',{body:form.elements.body.value});if(generation!==replyGeneration||!currentUser)return;memory.replies=rows;form.reset();renderMemoryReplies(rows);await load();}catch(error){if(generation===replyGeneration)$('#memory-reply-error').textContent=error.message;}finally{replySending=false;if(replyingMemory&&currentUser)renderMemoryReplies(replyingMemory.replies||[]);}};
 
-if(/OurDays(?:Android|Harmony)\//.test(navigator.userAgent))document.body.classList.add('android-app');
+if(/OurDays(?:Android|Harmony)\//.test(navigator.userAgent)){
+ document.body.classList.add('android-app');
+ // Only lock the WebView viewport. The photo viewer scales its image independently.
+ $('meta[name="viewport"]').content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no';
+ document.documentElement.style.touchAction='pan-x pan-y';
+}
 function calendarSwipe(grid){
  let gesture=null,suppressClickUntil=0,frame=null,offset=0;const pointers=new Set(),surface=grid.querySelector?.('#grid');
  const reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
