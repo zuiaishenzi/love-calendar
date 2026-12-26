@@ -62,7 +62,7 @@ const memoirReader=(()=>{
   article.dataset.memory=row.id;article.dataset.day=row.day;
   const tools=el('details'),toggle=el('summary','•••'),actions=el('div',undefined,'timeline-actions');
   toggle.setAttribute('aria-label','回忆操作');tools.name='timeline-actions';
-  const jump=el('button','查看这一天'),edit=el('button','写下我的视角');
+  const jump=el('button','查看这一天'),edit=el('button',perspectiveAction(row));
   jump.onclick=async()=>{tools.open=false;selected=row.day;month=row.day.slice(0,7);await switchView('calendar');$('#selected-label').scrollIntoView({block:'center'});};
   edit.onclick=()=>{tools.open=false;openEditor(row);};
   actions.append(edit,jump);tools.append(toggle,actions);
@@ -70,8 +70,7 @@ const memoirReader=(()=>{
   return article;
  }
  function empty(){
-  const box=el('div',undefined,'memoir-empty');
-  box.append(el('h3',query?'没有找到相关回忆':'你们的故事，从第一条回忆开始'));
+  const box=emptyState(query?'没有找到相关回忆':'还没有回忆',query?'试试更短的关键词，或回到全部回忆。':'从今天的一件小事写起吧。','memoir-empty');
   const button=el('button',query?'查看全部回忆':'＋ 写下第一条回忆','primary');
   button.onclick=()=>query?cancelSearch():openEditor();
   if(query||!currentUser.lifecycle?.readonly)box.append(button);

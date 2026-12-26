@@ -15,6 +15,11 @@ function closeMonthPicker(focus=false){clearTimeout(calendarWheelTimer);calendar
 function rememberMonthForm(){calendarFormDraft={base:month,year:$('#jump-year').value,month:$('#jump-month').value};}
 $('#month-jump').addEventListener('input',rememberMonthForm);
 $('#month-jump').addEventListener('submit',()=>{calendarFormDraft=null;});
+$('#jump-year').addEventListener('change',event=>{
+ const year=event.target;
+ if(!year.checkValidity()){year.value=month.slice(0,4);rememberMonthForm();return;}
+ if(year.value!==month.slice(0,4))year.form.requestSubmit();
+});
 calendarTrigger.onclick=()=>calendarPickerOpen?closeMonthPicker():openMonthPicker();
 function applyMonthSelection(value,close=false){
  clearTimeout(calendarWheelTimer);setMonthDraft(value);$('#jump-month').value=String(calendarDraft).padStart(2,'0');$('#calendar-month-value').textContent=calendarDraft+'月';rememberMonthForm();if(close)closeMonthPicker(true);if($('#jump-year').value+'-'+$('#jump-month').value!==month)$('#month-jump').requestSubmit();

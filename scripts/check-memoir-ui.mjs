@@ -118,6 +118,19 @@ async function checkNavigation(page,platform,out){
   else await page.goBack();
   await wait(240);
  }
+ if(mobile){
+  const size=page.viewportSize(),name=await page.textContent('#username');
+  await page.setViewportSize({width:320,height:640});
+  await page.locator('#username').evaluate(node=>node.textContent='测试较长的用户名是否会挤出顶部的设置按钮');
+  await go('calendar');
+  const header=page.locator('.app-topbar header');
+  assert.ok(await header.evaluate(node=>node.scrollWidth<=node.clientWidth));
+  const month=await page.locator('#calendar-month-trigger').boundingBox(),next=await page.locator('#next').boundingBox();
+  assert.ok(month.x+month.width<next.x);
+  await capture('narrow-calendar');
+  await page.locator('#username').evaluate((node,value)=>node.textContent=value,name);
+  await page.setViewportSize(size);
+ }
  await go('security');
  assert.equal(await page.isVisible('#harmony-memoir'),platform==='harmony');
  if(platform==='harmony'){
@@ -138,13 +151,29 @@ async function checkNavigation(page,platform,out){
  }
  await capture('originals');
  const pos=await originals.evaluate(e=>e.scrollTop);
- await originals.locator('.memo-diary-entry').nth(4).getByText('编辑').click();
+ assert.equal(await originals.locator('.memo-diary-day h3').count(),1);
+ const entries=originals.locator('.memo-diary-entry');
+ const visible=await entries.evaluateAll(rows=>rows.findIndex(row=>{
+  const {top,bottom}=row.getBoundingClientRect();return top>120&&bottom<innerHeight-120;
+ }));
+ assert.ok(visible>=0);
+ await entries.nth(visible).locator('summary').click();
+ await entries.nth(visible).getByText('编辑').click();
  await check('memo-editor-dialog');
  await page.goBack();await check('memo-originals-dialog');
  assert.equal(await originals.evaluate(e=>e.scrollTop),pos);
  await back();await page.click('#memo-edit-mode');await page.locator('.memo-entry').first().click();
  await check('memo-point-dialog');await back();await page.click('#memo-edit-mode');
  await go('chat');await page.click('#chat-history-open');await check('chat-history-dialog');await capture('history');
+ assert.equal(await page.locator('#chat-history-dialog').evaluate(node=>node.offsetWidth),await page.evaluate(()=>innerWidth));
+ assert.equal(await page.isVisible('#history-options'),false);
+ await page.click('#history-toggle');await page.selectOption('#history-options select','text');
+ await page.fill('#chat-history-form input[name=q]','晚');
+ await page.click('.history-query .primary');await page.waitForSelector('#chat-history-results mark');
+ assert.equal(await page.locator('#chat-history-results mark').count(),24);
+ assert.equal(await page.isVisible('#history-options'),false);
+ await page.click('#history-toggle');await page.click('#chat-history-reset');
+ await page.waitForSelector('.chat-history-entry');assert.equal(await page.locator('#chat-history-results mark').count(),0);
  await back();await page.click('#chat-stickers');await check('stickers-dialog');await back();
  await go('agreements');await page.click('#agreement-add');await check('agreement-editor');await back();
  await go('calendar');

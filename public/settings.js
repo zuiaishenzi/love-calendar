@@ -21,6 +21,7 @@ function refreshSettings(){
  $('#delete-account-open').disabled=pending||currentUser.members.length!==1;
  $('#delete-ledger-open').disabled=pending||currentUser.members.length!==2;
  $('#security-cancel-ledger').hidden=state?.kind!=='ledger';
+ $('#email-action').textContent=currentUser.email?'更换邮箱':'添加邮箱';
  $('#change-email').disabled=pending;
  $('#personal-save-mail').disabled=pending||!currentUser.email;
  $('#avatar-upload').disabled=pending;
@@ -93,7 +94,7 @@ setInterval(()=>{if(currentUser&&$('#lifecycle-dialog').open)renderLifecycleProg
 
 const harmonyClient=navigator.userAgent.includes('OurDaysHarmony/');
 if(navigator.userAgent.includes('OurDaysAndroid/')&&!harmonyClient){const update=$('#android-update-entry');update.hidden=false;update.onclick=()=>menuOpen(false);}
-if(harmonyClient){$('#android-update-entry').hidden=true;$('#harmony-memoir').hidden=false;}
+if(harmonyClient){$('#security-open small').textContent='账号安全 · 岁月拾忆';$('#android-update-entry').hidden=true;$('#harmony-memoir').hidden=false;}
 
 // Navigation personalization is available only inside mobile clients.
 const mobilePersonalization=/OurDays(?:Android|Harmony)\//.test(navigator.userAgent);

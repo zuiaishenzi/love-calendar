@@ -28,7 +28,7 @@ function chatHeader(){const peer=chatMembers.find(m=>m.id!==chatOwner),host=$('#
 let chatStatusTimer=null;
 const chatStatus=text=>{clearTimeout(chatStatusTimer);const notice=$('#chat-status');notice.textContent=text;if(text)chatStatusTimer=setTimeout(()=>{notice.textContent='';},6000);};
 function releaseRecording(){if(typeof nativeVoiceActive!=='undefined'&&nativeVoiceActive){$('#chat-native-cancel').click();resetNativeVoiceUI();}recordGeneration++;clearInterval(voiceTimer);if(voiceRecorder){voiceRecorder.onstop=null;voiceRecorder.ondataavailable=null;voiceRecorder.onerror=null;if(voiceRecorder.state!=='inactive')voiceRecorder.stop();}voiceRecorder=null;voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;voiceBlob=null;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;$('#chat-record-preview').pause();$('#chat-record-preview').removeAttribute('src');$('#chat-record-preview').hidden=true;$('#chat-record-send').hidden=$('#chat-record-cancel').hidden=true;$('#chat-record').textContent='语音';}
-function stopChat(){if(typeof stopStickers==='function')stopStickers();leaveChatView();if(typeof closeSpeech==="function")closeSpeech();updateChatPresence(false);$('#chat-history-dialog').close();$('#chat-history-form').reset();chatGeneration++;clearTimeout(chatTimer);chatTimer=null;chatBusy=false;chatOwner=null;chatSyncSince=0;chatLoadedLatest=0;chatReadThrough=0;chatUnreadTotal=0;chatReadSeen.clear();chatUnreadDismissedThrough=0;chatReadReady=false;chatReadSaving=false;if(chatReadFrame!==null)cancelAnimationFrame(chatReadFrame);chatReadFrame=null;$('#chat-earlier').hidden=true;chatPending=null;chatMembers=[];chatRows=[];chatRenderKey='';$('#chat-messages').replaceChildren();$('#chat-form').reset();releaseRecording();chatUnreadBadge(0);}
+function stopChat(){if(typeof stopStickers==='function')stopStickers();leaveChatView();if(typeof closeSpeech==="function")closeSpeech();updateChatPresence(false);$('#chat-history-dialog').close();$('#chat-history-form').reset();showHistoryFilters(false);chatGeneration++;clearTimeout(chatTimer);chatTimer=null;chatBusy=false;chatOwner=null;chatSyncSince=0;chatLoadedLatest=0;chatReadThrough=0;chatUnreadTotal=0;chatReadSeen.clear();chatUnreadDismissedThrough=0;chatReadReady=false;chatReadSaving=false;if(chatReadFrame!==null)cancelAnimationFrame(chatReadFrame);chatReadFrame=null;$('#chat-earlier').hidden=true;chatPending=null;chatMembers=[];chatRows=[];chatRenderKey='';$('#chat-messages').replaceChildren();$('#chat-form').reset();releaseRecording();chatUnreadBadge(0);}
 function startChat(){if(chatOwner!==currentUser?.id){stopChat();chatOwner=currentUser?.id;}syncChat();}
 function chatSelectableRow(wrap,check){
  const toggle=()=>{if(check.disabled)return;check.checked=!check.checked;check.onchange();};
@@ -130,20 +130,50 @@ async function startWebVoice(){
 $('#chat-record').onclick=startWebVoice;
 $('#chat-record-cancel').onclick=releaseRecording;
 $('#chat-record-send').onclick=async()=>{if(voiceBlob&&await sendChat({kind:'audio',data:await chatBase64(voiceBlob),duration:Math.max(1,voiceSeconds)}))releaseRecording();};
-let chatHistoryRequest=0,chatHistoryCursor=null,chatHistoryQuery='',chatHistoryLoading=false,chatHistoryLastTime=null;
+let chatHistoryRequest=0,chatHistoryCursor=null,chatHistoryQuery='',chatHistoryLoading=false,chatHistoryLastDay=null;
+const historyDay=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'long',day:'numeric'});
+const historyTime=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit'});
+function historyText(text,keyword){
+ const line=el('p',undefined,'chat-text');
+ if(!keyword){line.textContent=text;return line;}
+ const pattern=new RegExp(keyword.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+ let start=0;
+ for(const match of text.matchAll(pattern)){
+  line.append(text.slice(start,match.index),el('mark',match[0]));
+  start=match.index+match[0].length;
+ }
+ line.append(text.slice(start));return line;
+}
+function showHistoryFilters(open){
+ $('#history-options').hidden=!open;
+ const toggle=$('#history-toggle'),fields=$('#chat-history-form').elements;
+ toggle.setAttribute('aria-expanded',String(open));
+ toggle.textContent=open?'收起':fields.from.value||fields.to.value||fields.kind.value?'已筛选':'筛选';
+}
+$('#history-toggle').onclick=()=>showHistoryFilters($('#history-options').hidden);
 async function searchChatHistory(append=false){
  if(append&&chatHistoryLoading)return;
  const request=++chatHistoryRequest,owner=chatOwner,params=new URLSearchParams(append?chatHistoryQuery:new FormData($('#chat-history-form')));
- if(!append){chatHistoryQuery=params.toString();chatHistoryCursor=null;$('#chat-history-results').replaceChildren();}
+ if(!append){showHistoryFilters(false);chatHistoryQuery=params.toString();chatHistoryCursor=null;$('#chat-history-results').replaceChildren();}
  if(append&&chatHistoryCursor)params.set('before',chatHistoryCursor);
  chatHistoryLoading=true;$('#chat-history-more').disabled=true;$('#chat-history-status').textContent='正在查找…';
  try{const data=await api('/api/chat/history?'+params);if(request!==chatHistoryRequest||owner!==chatOwner||!$('#chat-history-dialog').open)return;
-  const list=$('#chat-history-results');let previous=append?chatHistoryLastTime:null;for(const row of data.messages){appendChatTime(list,row.created,previous);previous=row.created;const card=el('article',undefined,'chat-history-entry');card.append(el('small',row.sender===chatOwner?'我':row.name));
-   if(row.kind==='text')card.append(el('p',row.text,'chat-text'));
+  const list=$('#chat-history-results'),keyword=params.get('q')?.trim();
+  let previous=append?chatHistoryLastDay:null;
+  for(const row of data.messages){
+   const day=historyDay.format(row.created);
+   if(day!==previous)list.append(el('h3',day,'chat-time-divider'));
+   previous=day;
+   const card=el('article',undefined,'chat-history-entry'),meta=el('small',row.sender===chatOwner?'我':row.name);
+   meta.append(el('time',historyTime.format(row.created)));card.append(meta);
+   if(row.kind==='text')card.append(historyText(row.text,keyword));
    if(row.kind==='image'){const img=el('img');img.src='/api/chat/media/'+row.id;img.alt='历史聊天图片';img.loading='lazy';const button=el('button',undefined,'chat-image');button.type='button';button.setAttribute('aria-label','放大历史聊天图片');button.append(img);button.onclick=()=>openPhoto(img);card.append(button);}
    if(row.kind==='audio'){card.append(voiceMessage('/api/chat/media/'+row.id,row.duration));speechTranscript(card,row);}chatMessageMenu(card,row);list.append(card);
   }
-  chatHistoryLastTime=previous;chatHistoryCursor=data.messages.at(-1)?.id||null;$('#chat-history-more').hidden=!data.more;$('#chat-history-status').textContent=list.querySelectorAll('.chat-history-entry').length?'已显示 '+list.querySelectorAll('.chat-history-entry').length+' 条记录'+(data.more?'，可继续加载':''):'没有找到符合条件的记录';
+  chatHistoryLastDay=previous;chatHistoryCursor=data.messages.at(-1)?.id||null;$('#chat-history-more').hidden=!data.more;
+  const count=list.querySelectorAll('.chat-history-entry').length;
+  $('#chat-history-status').textContent=count?'已显示 '+count+' 条记录'+(data.more?'，可继续加载':''):'';
+  if(!count)list.append(emptyState('没有找到聊天记录','试试其他关键词，或展开筛选重置条件。'));
  }catch(e){if(request===chatHistoryRequest&&owner===chatOwner){$('#chat-history-status').textContent=e.message;$('#chat-history-more').hidden=!append;}}finally{if(request===chatHistoryRequest){chatHistoryLoading=false;$('#chat-history-more').disabled=false;}}
 }
 $('#chat-history-open').onclick=async()=>{try{closeChatMenu();$('#chat-history-dialog').openPage();await searchChatHistory();}catch(e){chatStatus('历史记录打开失败：'+e.message);}};

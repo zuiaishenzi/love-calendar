@@ -18,8 +18,7 @@
 }
 @media(max-width:760px) and (max-height:680px){
  html[data-android-calendar-fit="true"] #app>.intro{padding:5px 2px!important}
- html[data-android-calendar-fit="true"] #app>.intro p{font-size:11px;line-height:1.4}
- html[data-android-calendar-fit="true"] #app #home-quote{font-size:18px!important;line-height:1.35!important}
+ html[data-android-calendar-fit="true"] #app>.intro #home-quote{font-size:16px;line-height:1.4}
  html[data-android-calendar-fit="true"] #app .toolbar{padding:6px 8px!important;gap:4px}
  html[data-android-calendar-fit="true"] #app .toolbar h2{font-size:21px}
  html[data-android-calendar-fit="true"] #app .week{padding:6px 0}
