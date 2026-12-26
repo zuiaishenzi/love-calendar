@@ -33,7 +33,7 @@ function paintStickers(append=false){
 function loadMoreStickers(){const list=$('#sticker-grid');if($('#stickers-dialog').open&&stickerMode==='online'&&stickerMore&&!stickerSearching&&!stickerState?.disabled&&!stickerState?.temporary&&!$('#sticker-panel-error').textContent&&list.scrollHeight-list.scrollTop-list.clientHeight<32)runStickerSearch(true);}
 $('#sticker-grid').addEventListener('scroll',()=>{endStickerPreview();loadMoreStickers();},{passive:true});
 async function openStickers(){
- if(!chatOwner)return;const owner=chatOwner,request=++stickerRequest;if(stickerOwner!==owner){stickerRows=[];stickerResults=[];stickerMode='mine';stickerState=null;}stickerOwner=owner;stickerMode='mine';stickerManage=false;stickerSearching=false;$('#sticker-search-form').reset();$('#sticker-panel-error').textContent='';$('#stickers-dialog').showModal();paintStickers();
+ if(!chatOwner)return;const owner=chatOwner,request=++stickerRequest;if(stickerOwner!==owner){stickerRows=[];stickerResults=[];stickerMode='mine';stickerState=null;}stickerOwner=owner;stickerMode='mine';stickerManage=false;stickerSearching=false;$('#sticker-search-form').reset();$('#sticker-panel-error').textContent='';$('#stickers-dialog').openPage();paintStickers();
  try{const [rows,state]=await Promise.all([api('/api/stickers'),api('/api/stickers/status')]);if(owner!==stickerOwner||request!==stickerRequest||!$('#stickers-dialog').open)return;stickerRows=rows;stickerState=state;paintStickers();}catch(error){if(owner===stickerOwner)$('#sticker-panel-error').textContent=error.message;}
 }
 async function runStickerSearch(append=false){

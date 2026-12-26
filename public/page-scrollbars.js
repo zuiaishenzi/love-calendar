@@ -1,36 +1,83 @@
-// Page rails live in the gutter; nested input and dialog scrollers stay local.
+// One transient indicator for the current scroll surface. The memoir owns its month slider.
 (()=>{
- if(!navigator.userAgent.includes('OurDaysAndroid/')||navigator.userAgent.includes('OurDaysHarmony/'))return;
- const entries=new Map();let frame=0,drag=null;
- const schedule=()=>{if(!frame)frame=requestAnimationFrame(paint);};
- function paint(){
-  frame=0;
-  let moving=false;
-  for(const [node,entry] of entries){
-   if(!node.isConnected||node.closest('[hidden]')||node.id==='memoir'&&document.getElementById('timeline-slider')){
-    if(!entry.rail.hidden)entry.rail.hidden=true;
-    continue;
-   }
-   if(node.getAnimations?.().some(animation=>animation.playState==='running'))moving=true;
-   const rect=node.getBoundingClientRect(),max=node.scrollHeight-node.clientHeight;
-   if(max<=2||rect.height<45){if(!entry.rail.hidden)entry.rail.hidden=true;continue;}
-   const top=Math.max(0,rect.top)+10,bottom=Math.min(innerHeight,rect.bottom)-10,height=bottom-top;
-   if(height<30){if(!entry.rail.hidden)entry.rail.hidden=true;continue;}
-   const length=Math.max(28,height*node.clientHeight/node.scrollHeight);entry.max=max;entry.travel=Math.max(0,height-length);if(entry.rail.hidden)entry.rail.hidden=false;
-   entry.rail.style.cssText='left:'+Math.min(innerWidth-7,rect.right+3)+'px;top:'+top+'px;height:'+height+'px;';
-   entry.thumb.style.cssText='height:'+length+'px;top:'+(Math.max(0,Math.min(max,node.scrollTop))*entry.travel/max)+'px;';
+ const root=document.documentElement;
+ if(!/OurDays(Android|Harmony)\//.test(navigator.userAgent)&&!matchMedia('(pointer:coarse)').matches){
+  // Desktop keeps native hit testing, including thumb dragging and high contrast mode.
+  let visible,timer;
+  function clear(){visible?.classList.remove('scroll-feedback');visible=null;}
+  function show(node){
+   if(node!==visible){clear();visible=node;node.classList.add('scroll-feedback');}
+   clearTimeout(timer);timer=setTimeout(clear,400);
   }
-  if(moving)schedule();
+  document.addEventListener('scroll',event=>{
+   const node=event.target===document?root:event.target;
+   if(node instanceof Element&&!node.closest('#memoir'))show(node);
+  },{capture:true,passive:true});
+  document.addEventListener('pointermove',event=>{
+   if(event.clientX>innerWidth-14)show(root);
+   else if(event.target instanceof Element&&event.target.scrollHeight>event.target.clientHeight+2&&
+           event.clientX>event.target.getBoundingClientRect().right-14)show(event.target);
+  },{passive:true});
+  return;
  }
- const sizes=typeof ResizeObserver==='function'?new ResizeObserver(schedule):null;
- for(const node of new Set([document.scrollingElement,...document.querySelectorAll('[data-page-scroll]')])){
-  const rail=document.createElement('div'),thumb=document.createElement('i');rail.className='page-scrollbar';rail.setAttribute('aria-hidden','true');rail.hidden=true;rail.append(thumb);document.body.append(rail);
-  const entry={rail,thumb,max:0,travel:0};entries.set(node,entry);sizes?.observe(node);for(const child of node.children)sizes?.observe(child);
-  thumb.addEventListener('pointerdown',event=>{event.preventDefault();thumb.setPointerCapture(event.pointerId);drag={node,entry,id:event.pointerId,y:event.clientY,offset:node.scrollTop};});
-  thumb.addEventListener('pointermove',event=>{if(drag?.entry!==entry||drag.id!==event.pointerId)return;event.preventDefault();node.scrollTop=Math.max(0,Math.min(entry.max,drag.offset+(event.clientY-drag.y)*entry.max/Math.max(1,entry.travel)));schedule();});
-  for(const name of ['pointerup','pointercancel','lostpointercapture'])thumb.addEventListener(name,()=>{if(drag?.entry===entry)drag=null;});
+ root.classList.add('transient-rails');
+ const rail=document.createElement('div'),thumb=document.createElement('i');
+ rail.className='page-scrollbar';rail.setAttribute('aria-hidden','true');rail.append(thumb);
+ let current,last=0,offset=0,timer,drag,scale;
+ function hide(){
+  clearTimeout(timer);rail.classList.remove('moving');drag=null;
  }
- new MutationObserver(schedule).observe(document.querySelector('#app'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class','data-main-view']});
- document.addEventListener('scroll',schedule,{capture:true,passive:true});window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);document.addEventListener('load',schedule,{capture:true,passive:true});
- document.documentElement.classList.add('page-scrollbars-ready');schedule();
+ function fade(){
+  clearTimeout(timer);timer=setTimeout(hide,400);
+ }
+ function draw(node){
+  const doc=node===document.scrollingElement;
+  const max=node.scrollHeight-node.clientHeight;
+  if(max<=2)return hide();
+  const host=node.closest('dialog[open]')||document.body;
+  if(rail.parentNode!==host)host.append(rail);
+  const bounds=doc?{right:innerWidth,top:0,bottom:innerHeight}:node.getBoundingClientRect();
+  let top=Math.max(0,bounds.top),bottom=Math.min(innerHeight,bounds.bottom);
+  if(doc){
+   const nav=document.querySelector('.view-switch')?.getBoundingClientRect();
+   if(nav?.height&&nav.bottom>=innerHeight-8)bottom=nav.top;
+   else if(nav?.height&&nav.top>=0)top=nav.bottom;
+  }
+  const height=bottom-top-20;
+  if(height<45)return hide();
+  const length=Math.min(height-2,Math.max(28,height*node.clientHeight/node.scrollHeight));
+  scale=(height-length)/max;
+  const x=Math.min(innerWidth-7,bounds.right+(node.hasAttribute('data-page-scroll')?2:-7));
+  rail.style.left=x+'px';rail.style.top=(top+10)+'px';rail.style.height=height+'px';
+  thumb.style.cssText='height:'+length+'px;top:'+Math.min(height-length,Math.max(0,node.scrollTop*scale))+'px;';
+  return true;
+ }
+ document.addEventListener('scroll',event=>{
+  const node=event.target===document?document.scrollingElement:event.target;
+  if(!(node instanceof Element)||node.closest('#memoir,#timeline-slider,#photo-viewer,[inert]'))return;
+  const modal=document.querySelector('dialog[open]');
+  if(modal&&!modal.contains(node)||root.classList.contains('reading-subpage')&&!modal&&!node.closest('[data-subpage]'))return;
+  const now=performance.now();
+  if(node!==current){hide();current=node;last=0;}
+  const speed=last&&now-last<180?Math.abs(node.scrollTop-offset)/Math.max(8,now-last):0;
+  last=now;offset=node.scrollTop;
+  if(!drag&&speed<.24){
+   if(speed>0&&rail.classList.contains('moving'))rail.style.opacity='.25';
+   return;
+  }
+  if(!draw(node))return;
+  if(!drag){
+   rail.style.opacity=String(Math.min(1,speed/1.3));rail.classList.add('moving');fade();
+  }
+ },{capture:true,passive:true});
+ thumb.onpointerdown=e=>{
+  e.preventDefault();thumb.setPointerCapture(e.pointerId);clearTimeout(timer);
+  drag={id:e.pointerId,y:e.clientY,top:current.scrollTop};
+ };
+ thumb.onpointermove=e=>{
+  if(drag?.id===e.pointerId)current.scrollTop=drag.top+(e.clientY-drag.y)/scale;
+ };
+ thumb.onlostpointercapture=()=>{drag=null;fade();};
+ new MutationObserver(()=>{hide();current=null;}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','data-main-view']});
+ window.addEventListener('resize',hide);
 })();

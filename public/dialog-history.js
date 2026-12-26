@@ -1,13 +1,67 @@
 // Dialogs share the browser history: Back dismisses one layer before leaving.
 (()=>{
  const key='loveCalendarDialogs',session=String(Date.now())+'-'+Math.random();
- let stack=[],pending=false,serial=0;
+ let stack=[],pending=false,serial=0,dayReturn=null;
  const read=()=>history.state?.[key]?.session===session?history.state[key].tokens:[];
  const state=tokens=>({...history.state,[key]:{session,tokens}});
  history.replaceState(state([]),'');
+ const isOpen=node=>node.open||dayReturn?.day===node;
+ const pages=()=>stack.filter(entry=>entry.dialog.hasAttribute?.('data-subpage')&&entry.dialog.open);
+ function paintPages(){
+  const active=pages().at(-1)?.dialog;
+  document.querySelector('#app').inert=!!active;
+  document.documentElement.classList.toggle('reading-subpage',!!active);
+  for(const {dialog} of pages())dialog.inert=dialog!==active;
+  if(!active&&dayReturn){
+   const {day,offset,detail}=dayReturn;dayReturn=null;
+   if(mobileCalendar.matches){
+    HTMLDialogElement.prototype.showModal.call(day);
+    day.scrollTop=offset;document.querySelector('#day-detail').scrollTop=detail;
+   }
+  }
+ }
+ window.backSubpage=()=>{
+  const page=pages().at(-1)?.dialog;
+  if(!page||document.querySelector('dialog[open]'))return false;
+  page.close();return true;
+ };
+ window.closeSubpages=()=>{
+  if(!pages().length)return;
+  dayReturn=null;
+  for(const {dialog} of pages().reverse())dialog._closeFromHistory();
+  reconcile();
+ };
+ // Keep the underlying view mounted so edits, search results and scroll positions survive Back.
+ for(const page of document.querySelectorAll('section[data-subpage]')){
+  Object.defineProperty(page,'open',{get:()=>page.hasAttribute('open')});
+  let origin;
+  page.openPage=()=>{
+   if(page.open)return;
+   origin=document.activeElement;
+   const day=document.querySelector('#day-dialog[open]');
+   if(day){
+    dayReturn={day,offset:day.scrollTop,detail:document.querySelector('#day-detail').scrollTop};
+    HTMLDialogElement.prototype.close.call(day);
+   }
+   page.hidden=false;page.setAttribute('open','');
+   stack.push({dialog:page,token:++serial});paintPages();reconcile();
+   page.scrollTop=0;
+   page.querySelector('.subpage-back').focus({preventScroll:true});
+  };
+  page._closeFromHistory=()=>{
+   if(!page.open)return;
+   page.hidden=true;page.removeAttribute('open');page.inert=false;
+   paintPages();origin?.focus({preventScroll:true});origin=null;
+   page.dispatchEvent(new Event('close'));
+  };
+  page.close=()=>{page._closeFromHistory();reconcile();};
+ }
+ window.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!event.defaultPrevented&&window.backSubpage())event.preventDefault();
+ });
  function reconcile(){
   if(pending)return;
-  stack=stack.filter(entry=>entry.dialog.open);
+  stack=stack.filter(entry=>isOpen(entry.dialog));
   const current=read(),desired=stack.map(entry=>entry.token);
   let common=0;while(common<current.length&&current[common]===desired[common])common++;
   if(current.length>common){pending=true;history.go(common-current.length);return;}
@@ -31,7 +85,7 @@
    if(first&&first!==dialog&&first.parentNode===dialog.parentNode)first.parentNode?.insertBefore(dialog,first);
    show();stack.push({dialog,token:++serial});reconcile();
   };
-  dialog.close=value=>{close(value);stack=stack.filter(entry=>entry.dialog.open);reconcile();};
+  dialog.close=value=>{if(dayReturn?.day===dialog)dayReturn=null;close(value);stack=stack.filter(entry=>isOpen(entry.dialog));reconcile();};
   // Escape and native close requests use the same history cleanup as buttons.
   dialog.addEventListener('cancel',event=>{event.preventDefault();dialog.close();});
   dialog.addEventListener('close',()=>{if(!dialog.open)reconcile();});
@@ -41,7 +95,7 @@
   if(pending){pending=false;reconcile();return;}
   const target=read();
   for(const entry of [...stack].reverse())if(!target.includes(entry.token))entry.dialog._closeFromHistory();
-  stack=stack.filter(entry=>entry.dialog.open&&target.includes(entry.token));
+  stack=stack.filter(entry=>isOpen(entry.dialog)&&target.includes(entry.token));
   // Forward must not resurrect a dismissed editor or an old private dialog.
   history.replaceState(state(stack.map(entry=>entry.token)),'');
  });

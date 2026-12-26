@@ -57,6 +57,7 @@ body.harmony-app .ourdays-scrollbar>i:active{cursor:grabbing;background:linear-g
 // Paint actual elements rather than relying on pseudo-element scrollbar support.
 export const HARMONY_SCROLLBARS: string = `(()=>{
  if(typeof document.querySelector!=='function')return;
+ if(document.documentElement?.classList?.contains('transient-rails'))return;
  const entries=new Map(),layers=new Map();let frame=0,needsScan=true,drag=null;
  const own=node=>node?.nodeType===1&&!!node.closest('.ourdays-scrollbar,.ourdays-scroll-layer,#timeline-slider');
  const schedule=(scan=false)=>{needsScan=needsScan||scan;if(!frame)frame=requestAnimationFrame(update);};

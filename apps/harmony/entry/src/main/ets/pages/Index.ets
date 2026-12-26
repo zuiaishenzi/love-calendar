@@ -279,7 +279,7 @@ struct Index {
     if (this.fileResult) { this.finishPicker([]); return true; }
     if (Date.now() - this.pickerReturned < 700) return true;
     if (this.fullScreen) { this.fullScreen.exitFullScreen(); this.fullScreen = undefined; return true; }
-    this.script('(()=>{const d=document.querySelector("dialog[open]");if(d){if(d.requestClose)d.requestClose();else{const e=new Event("cancel",{cancelable:true});if(d.dispatchEvent(e))d.close();}return true;}if(typeof closeWidgetDate==="function"&&closeWidgetDate())return true;if(typeof view!=="undefined"&&view!=="calendar"&&typeof switchView==="function"){switchView("calendar");return true;}return false;})()')
+    this.script('(()=>{const d=document.querySelector("dialog[open]");if(d){if(d.requestClose)d.requestClose();else{const e=new Event("cancel",{cancelable:true});if(d.dispatchEvent(e))d.close();}return true;}if(window.backSubpage?.())return true;if(typeof closeWidgetDate==="function"&&closeWidgetDate())return true;if(typeof view!=="undefined"&&view!=="calendar"&&typeof switchView==="function"){switchView("calendar");return true;}return false;})()')
       .then(result => {
         if (result === 'true' || !this.alive) return;
         if (this.controller.accessBackward()) this.controller.backward();

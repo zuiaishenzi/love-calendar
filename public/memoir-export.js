@@ -111,7 +111,7 @@
   edition.append(front,inner);
   $('#book-pages').replaceChildren(edition);
   $('#sample-title').textContent=themes[options.theme]+(options.formats.includes('pdf')?' · '+options.paperSize:'')+' 样张';
-  sample.showModal();$('#book-pages').scrollTop=0;
+  sample.openPage();$('#book-pages').scrollTop=0;
  };
  sample.addEventListener('close',()=>{if(!sample.open)$('#book-pages').replaceChildren();});
  async function poll(){
@@ -187,7 +187,7 @@
   if($('#timeline-sheet').open)$('#timeline-sheet').close();
   owner=currentUser.id;task=null;
   try{task=sessionStorage.getItem(key());}catch{}
-  dialog.showModal();
+  dialog.openPage();
   if(task)showTask();else if(!busy)configure();
  };
  dialog.addEventListener('close',()=>{

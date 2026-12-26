@@ -25,9 +25,17 @@ const memoirReader=(()=>{
  function restore(){
   try{return JSON.parse(localStorage.getItem(key()));}catch{return null;}
  }
- function align(anchor){
+ function align(anchor,seek=false){
   const card=list.querySelector('[data-memory="'+anchor.id+'"]');
-  if(card)reader.scrollTop+=card.getBoundingClientRect().top-readingTop()-anchor.offset;
+  if(!card)return;
+  if(seek)list.style.removeProperty('padding-bottom');
+  const y=reader.scrollTop+card.getBoundingClientRect().top-readingTop()-anchor.offset;
+  // Allow a short final month to reach the reading edge without adding a whole blank page.
+  if(seek&&end===index.length){
+   const missing=Math.ceil(y)-(reader.scrollHeight-reader.clientHeight);
+   if(missing>0)list.style.paddingBottom=(parseFloat(getComputedStyle(list).paddingBottom)+missing)+'px';
+  }
+  reader.scrollTop=seek?Math.ceil(y):y;
   last=reader.scrollTop;
  }
  function immersive(enabled){
@@ -93,7 +101,7 @@ const memoirReader=(()=>{
    const cards=rows.map(row=>{
     const card=cardFor(row);card.dataset.index=from+ids.indexOf(row.id);return card;
    });
-   if(reset){list.replaceChildren(...cards);start=from;end=to;reader.scrollTop=0;}
+   if(reset){list.style.removeProperty('padding-bottom');list.replaceChildren(...cards);start=from;end=to;reader.scrollTop=0;}
    else if(direction<0){list.prepend(...cards);start=from;}
    else{list.append(...cards);end=to;}
    // Keep a bounded reading window even when browsing years of photos.
@@ -104,7 +112,7 @@ const memoirReader=(()=>{
    groupDates(list.children);
    feedback.textContent=query?'找到 '+index.length+' 段相关回忆':'';
    controls();
-   if(anchor&&(!reset||target||offset))align(anchor);
+   if(anchor&&(!reset||target||offset))align(anchor,reset);
    last=reader.scrollTop;
    syncSlider();
    if(reader.scrollHeight<=reader.clientHeight+80&&end<index.length)requestAnimationFrame(()=>{if(valid(v))page(1);});
@@ -136,7 +144,7 @@ const memoirReader=(()=>{
     row.month=months.length-1;months.at(-1).count++;
    });
    busy=false;start=end=0;
-   if(!rows.length){list.replaceChildren();feedback.textContent='';controls();empty();return;}
+   if(!rows.length){list.style.removeProperty('padding-bottom');list.replaceChildren();feedback.textContent='';controls();empty();return;}
    const target=rows.findIndex(r=>r.id===anchor?.id);
    await page(0,Math.max(0,target),target<0?0:anchor.offset);
   }catch{if(valid(v)){busy=false;failure(load);}}
@@ -189,7 +197,7 @@ const memoirReader=(()=>{
   if(hint.textContent!==label)hint.textContent=label;
  }
  function hideSlider(){
-  clearTimeout(hideTimer);clearTimeout(drag?.timer);drag=null;scrollTime=0;
+  clearTimeout(hideTimer);clearTimeout(drag?.timer);clearTimeout(drag?.pending);drag=null;scrollTime=0;
   slider.classList.remove('dragging');slider.style.removeProperty('--rail-opacity');slider.hidden=true;
  }
  function travel(){return Math.max(1,slider.clientHeight-thumb.offsetHeight);}
@@ -236,28 +244,51 @@ const memoirReader=(()=>{
   e.preventDefault();syncSlider();clearTimeout(hideTimer);
   slider.setPointerCapture(e.pointerId);
   const current=Number(thumb.getAttribute('aria-valuenow'));
-  drag={id:e.pointerId,y:e.clientY,offset:thumb.getBoundingClientRect().top-slider.getBoundingClientRect().top,current,target:current};
+  drag={id:e.pointerId,origin:position(),y:e.clientY,offset:thumb.getBoundingClientRect().top-slider.getBoundingClientRect().top,current,target:current};
   drag.timer=setTimeout(()=>{
    drag.active=true;slider.classList.add('dragging');
   },260);
  };
+ function followMonth(state,i,immediate=false){
+  clearTimeout(state.pending);state.pending=null;
+  // Invalidate a previous fetch before using a cached card or queuing a new fetch.
+  ++timelineVersion;busy=false;retry.hidden=true;reader.setAttribute('aria-busy','false');
+  const origin=i===state.current&&state.origin;
+  const target=origin?index.findIndex(row=>row.id===origin.id):months[i].first;
+  const anchor=origin||{id:index[target].id,offset:0};
+  const card=list.querySelector('[data-memory="'+anchor.id+'"]');
+  if(card){
+   align(anchor,true);
+   if(end===index.length||card.getBoundingClientRect().top<=readingTop()+anchor.offset+1)return;
+  }
+  const loadTarget=()=>{
+   state.pending=null;
+   page(0,target,anchor.offset);
+  };
+  // Skip intermediate requests when a single swipe crosses several unloaded months.
+  if(immediate)loadTarget();
+  else state.pending=setTimeout(loadTarget,65);
+ }
  slider.onpointermove=e=>{
   if(!drag?.active||drag.id!==e.pointerId)return;
   const distance=travel(),offset=Math.min(distance,Math.max(0,drag.offset+e.clientY-drag.y));
   // Start at the month under the reading edge, even on a short last page.
-  const delta=e.clientY-drag.y;
+  const previous=drag.target,delta=e.clientY-drag.y;
   if(Math.abs(delta)<2)drag.target=drag.current;
   else if(delta<0)drag.target=Math.round(drag.current*offset/Math.max(1,drag.offset));
   else drag.target=drag.current+Math.round((months.length-1-drag.current)*(offset-drag.offset)/Math.max(1,distance-drag.offset));
   thumb.style.transform='translateY('+offset+'px)';
   showMonth(drag.target);
+  if(previous!==drag.target)followMonth(drag,drag.target);
  };
  function finishDrag(e){
   if(!drag||e.pointerId!==drag.id)return;
-  const {active,current,target,timer}=drag;
-  clearTimeout(timer);drag=null;slider.classList.remove('dragging');slider.style.removeProperty('--rail-opacity');
-  if(e.type==='pointerup'&&active&&target!==current)jump(target);
-  else syncSlider();
+  const {current,target,timer,pending}=drag;
+  clearTimeout(timer);
+  if(e.type!=='pointerup'&&target!==current)followMonth(drag,current,true);
+  else if(pending)followMonth(drag,target,true);
+  drag=null;slider.classList.remove('dragging');slider.style.removeProperty('--rail-opacity');
+  if(!busy)syncSlider();
  }
  slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=finishDrag;
  thumb.onkeydown=e=>{
@@ -285,7 +316,7 @@ const memoirReader=(()=>{
   save();clearTimeout(saveTimer);hideSlider();app.classList.remove('memoir-reading');
   index=[];months=[];start=end=last=0;busy=false;query='';input.value='';searchMode(false);
   if(sheet.open)sheet.close();
-  $('#timeline-months').replaceChildren();$('#timeline-summary').textContent='';list.replaceChildren();
+  $('#timeline-months').replaceChildren();$('#timeline-summary').textContent='';list.style.removeProperty('padding-bottom');list.replaceChildren();
   before.hidden=next.hidden=true;reader.scrollTop=0;
  }
  return {load,leave};

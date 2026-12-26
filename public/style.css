@@ -289,7 +289,6 @@ html::-webkit-scrollbar-thumb:hover{background:#af778b}
 html::-webkit-scrollbar-corner{background:#faf5f7}
 
 /* Keep a blank memory editor compact without restricting longer contributions. */
-#editor{width:min(660px,94vw);padding:22px;max-height:92dvh}
 #memory-form{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
 #memory-form>*{grid-column:1/-1;min-width:0;margin:0}
 #memory-form>.dialog-heading{margin-bottom:2px}
@@ -305,7 +304,6 @@ html::-webkit-scrollbar-corner{background:#faf5f7}
 #memory-form .upload input{padding:6px;font-size:12px}
 #memory-form #save{margin:0;padding:11px 18px}
 @media(max-width:760px){
- #editor{padding:16px;max-height:92dvh;width:calc(100vw - 20px)}
  #memory-form{gap:10px}
  #memory-form>label:has(input[name="day"]),#memory-form>label:has(input[name="title"]){grid-column:1/-1}
  #memory-form>.dialog-heading h2{font-size:23px}
@@ -313,7 +311,6 @@ html::-webkit-scrollbar-corner{background:#faf5f7}
 }
 
 /* Two-column calendar heading: shared memories on the left, motto on the right. */
-#editor{width:min(594px,84.6vw)}
 @media(min-width:761px){
  .intro{display:block;padding:12px 0 9px}
  .intro>div{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:28px;align-items:center}
@@ -323,7 +320,6 @@ html::-webkit-scrollbar-corner{background:#faf5f7}
 }
 @media(min-width:1024px) and (min-height:720px){header{height:54px}.intro{padding:12px 0 9px}}
 @media(max-width:760px){
- #editor{width:calc(90vw - 18px)}
  .intro{display:block;padding:11px 0 9px}
  .intro>div{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:12px;align-items:center}
  .intro .eyebrow{grid-column:1;grid-row:1;font-size:10px;margin:0 0 4px;letter-spacing:0}
@@ -331,9 +327,6 @@ html::-webkit-scrollbar-corner{background:#faf5f7}
  .intro h1{grid-column:2;grid-row:1/3;border-left:1px solid #e4d7dd;padding-left:12px;margin:0;font-size:17px;line-height:1.55}
 }
 
-/* A further ten percent reduction from the previous editor dimensions. */
-#editor{width:min(534.6px,76.14vw)}
-@media(max-width:760px){#editor{width:calc(81vw - 16.2px)}}
 #home-quote{overflow-wrap:anywhere}
 
 /* Touch feedback uses the rose theme; keyboard focus remains visible. */
@@ -675,24 +668,10 @@ dialog:not(#photo-viewer){clip-path:inset(0 round 17px)}
  :is(dialog,#day-detail,#chat-messages,#memory-reply-list)::-webkit-scrollbar-corner{background:transparent}
 }
 
-/* Warm, quiet rails throughout the Android client, including nested readers. */
-html:has(body.android-app:not(.harmony-app)),body.android-app:not(.harmony-app),body.android-app:not(.harmony-app) *{scrollbar-width:thin!important;scrollbar-color:#ce9aaa #fcf3ef!important}
-@supports selector(::-webkit-scrollbar){
- html:has(body.android-app:not(.harmony-app)),body.android-app:not(.harmony-app),body.android-app:not(.harmony-app) *{scrollbar-width:auto!important;scrollbar-color:auto!important}
- html:has(body.android-app:not(.harmony-app))::-webkit-scrollbar,body.android-app:not(.harmony-app)::-webkit-scrollbar,body.android-app:not(.harmony-app) *::-webkit-scrollbar{width:6px!important;height:6px!important;background:transparent!important}
- html:has(body.android-app:not(.harmony-app))::-webkit-scrollbar-track,body.android-app:not(.harmony-app)::-webkit-scrollbar-track,body.android-app:not(.harmony-app) *::-webkit-scrollbar-track{background:#fcf3ef!important;border-radius:999px!important;margin:14px 0!important}
- html:has(body.android-app:not(.harmony-app))::-webkit-scrollbar-thumb,body.android-app:not(.harmony-app)::-webkit-scrollbar-thumb,body.android-app:not(.harmony-app) *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e6b8be,#c58da2)!important;border:1px solid #fcf3ef!important;background-clip:padding-box!important;border-radius:999px!important;min-height:28px!important}
- html:has(body.android-app:not(.harmony-app))::-webkit-scrollbar-thumb:active,body.android-app:not(.harmony-app)::-webkit-scrollbar-thumb:active,body.android-app:not(.harmony-app) *::-webkit-scrollbar-thumb:active{background:#ba8298!important}
- html:has(body.android-app:not(.harmony-app))::-webkit-scrollbar-button,body.android-app:not(.harmony-app)::-webkit-scrollbar-button,body.android-app:not(.harmony-app) *::-webkit-scrollbar-button{display:none!important;width:0!important;height:0!important}
- html:has(body.android-app:not(.harmony-app))::-webkit-scrollbar-corner,body.android-app:not(.harmony-app)::-webkit-scrollbar-corner,body.android-app:not(.harmony-app) *::-webkit-scrollbar-corner{background:transparent!important}
-}
+
 
 /* Center the history reader and keep its filters in a gentle, compact panel. */
-#chat-history-dialog{position:fixed;inset:0;margin:auto;width:min(760px,calc(100vw - 40px));max-height:88dvh;padding:24px;border:1px solid #eadce3;border-radius:20px;background:#fffcfd;scrollbar-gutter:stable both-edges;clip-path:inset(0 round 20px)}
-#chat-history-dialog .history-dialog-heading{align-items:center;margin-bottom:18px;gap:16px}
 .history-kicker{display:block;margin-bottom:5px;font-size:9px;letter-spacing:2px;color:#b08a9d}
-#chat-history-dialog .history-dialog-heading h2{font-size:25px;line-height:1.4;color:#654752}
-#chat-history-dialog #chat-history-close{width:34px;height:34px;flex:none;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #ecdee5;border-radius:50%;background:#f9eff4;color:#9b6c82;font-size:22px}
 #chat-history-form{padding:18px;border:1px solid #eee0e7;border-radius:16px;background:linear-gradient(135deg,#fcf6f9,#faf4f6);margin:0 0 16px}
 #chat-history-form label{margin-bottom:0;font-size:12px;color:#927283;min-width:0;line-height:1.5}
 #chat-history-form .history-search{display:block;margin-bottom:14px}
@@ -712,8 +691,6 @@ html:has(body.android-app:not(.harmony-app)),body.android-app:not(.harmony-app),
 #chat-history-results .chat-text{margin:7px 0 0;font-size:13px;line-height:1.85}
 #chat-history-more{margin:18px auto 0;border-color:#e7d4df;border-radius:20px;padding:8px 20px;background:#fbf2f7;color:#9b6c84;font-size:12px}
 @media(max-width:560px){
- #chat-history-dialog{width:calc(100vw - 24px);padding:18px 14px;max-height:90dvh;border-radius:18px;clip-path:inset(0 round 18px)}
- #chat-history-dialog .history-dialog-heading h2{font-size:22px}
  #chat-history-form{padding:14px}
  #chat-history-form .chat-history-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  #chat-history-form .chat-history-filters>label:last-child{grid-column:1/-1}
@@ -747,7 +724,6 @@ body[data-calendar-hub-platform="mobile"] #calendar-pull-hint{top:calc(70px + en
 @media(max-width:760px){html[data-android-calendar-fit="true"] #app .calendar .grid>.day:has(.day-statuses){padding-bottom:12px!important}html[data-android-calendar-fit="true"] #app .calendar .day-statuses{bottom:2px;min-height:8px}html[data-android-calendar-fit="true"] #app .calendar .day>span{flex-shrink:0}}
 .agreement-plan-field{margin-bottom:19px;min-width:0}.agreement-plan-field>label{margin-bottom:8px}#agreement-plan-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px;text-align:left;background:#fff9fc;border:1px solid #e4d1dc;border-radius:9px;color:#b298a6;font-size:14px}#agreement-plan-trigger.has-date{color:#80566e}#agreement-plan-trigger[aria-expanded="true"]{border-color:#b97d9b;box-shadow:0 0 0 3px #c79bb31a}#agreement-plan-trigger svg{width:19px;height:19px;flex:none;color:#ad8b9e}#agreement-plan-picker{margin-top:9px;padding:13px;background:linear-gradient(145deg,#fff8fc,#f9edf4);border:1px solid #e8cfdf;border-radius:14px;box-shadow:0 5px 17px #80516e0b;max-width:100%}.agreement-plan-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}.agreement-plan-heading strong{font-size:14px;font-weight:500;color:#82546e}.agreement-plan-heading button{display:grid;place-items:center;padding:0;width:31px;height:31px;border:0;border-radius:50%;background:#f2e2ec;color:#aa7896;font-size:23px;line-height:1}.agreement-plan-week,#agreement-plan-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.agreement-plan-week{font-size:11px;text-align:center;color:#b397a8;margin-bottom:6px}#agreement-plan-days button{min-width:0;min-height:34px;padding:5px 0;border:1px solid transparent;border-radius:9px;background:transparent;color:#88677b;font-size:12px}#agreement-plan-days button:hover{background:#efdae7;color:#8c496c}#agreement-plan-days button.today{border-color:#d6aec4;color:#9c5378}#agreement-plan-days button.selected{background:#a7557e;color:#fff9fc;border-color:#a7557e;box-shadow:0 2px 5px #9c5c7d14}.agreement-plan-footer{display:flex;justify-content:space-between;margin-top:10px;padding-top:9px;border-top:1px solid #ead6e2}.agreement-plan-footer button{padding:5px 7px;border:0;background:transparent;color:#a47790;font-size:11px}.agreement-plan-footer button:last-child{background:#f1deeb;border-radius:8px;color:#8e5174}@media(max-width:380px){#agreement-plan-picker{padding:10px}.agreement-plan-week,#agreement-plan-days{gap:2px}#agreement-plan-days button{min-height:32px}}
 
-#editor{width:min(720px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
 
 /* Memo browsing stays quiet; all management actions live in edit mode. */
 #memos-dialog.main-view>.memo-ai-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 12px}

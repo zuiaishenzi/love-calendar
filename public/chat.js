@@ -62,7 +62,7 @@ function mergeChatReadState(state){
  if(!state)return;chatReadThrough=Math.max(chatReadThrough,state.readThrough||0);chatUnreadTotal=state.count||0;for(const id of chatReadSeen)if(id<=chatReadThrough)chatReadSeen.delete(id);paintChatUnreadBadge();
 }
 function paintChatUnreadBadge(){const seen=chatRows.filter(row=>row.id>chatReadThrough&&row.sender!==chatOwner&&!row.retracted_at&&chatReadSeen.has(row.id)).length;chatUnreadBadge(Math.max(0,chatUnreadTotal-seen));}
-function chatCanRead(){return chatReadReady&&chatOwner&&!$('#chat-dialog').hidden&&!document.hidden&&!document.querySelector('dialog[open]');}
+function chatCanRead(){return chatReadReady&&chatOwner&&!$('#chat-dialog').hidden&&!document.hidden&&!document.querySelector('dialog[open],[data-subpage][open]');}
 function queueChatRead(){if(chatReadFrame===null)chatReadFrame=requestAnimationFrame(updateChatRead);}
 function updateChatRead(){
  chatReadFrame=null;if(!chatCanRead()||!chatRows.length||chatRows.at(-1).id<=chatReadThrough){const button=$('#chat-earlier');if(!button.hidden)button.hidden=true;return;}
@@ -146,7 +146,7 @@ async function searchChatHistory(append=false){
   chatHistoryLastTime=previous;chatHistoryCursor=data.messages.at(-1)?.id||null;$('#chat-history-more').hidden=!data.more;$('#chat-history-status').textContent=list.querySelectorAll('.chat-history-entry').length?'已显示 '+list.querySelectorAll('.chat-history-entry').length+' 条记录'+(data.more?'，可继续加载':''):'没有找到符合条件的记录';
  }catch(e){if(request===chatHistoryRequest&&owner===chatOwner){$('#chat-history-status').textContent=e.message;$('#chat-history-more').hidden=!append;}}finally{if(request===chatHistoryRequest){chatHistoryLoading=false;$('#chat-history-more').disabled=false;}}
 }
-$('#chat-history-open').onclick=async()=>{try{closeChatMenu();$('#chat-history-dialog').showModal();await searchChatHistory();}catch(e){chatStatus('历史记录打开失败：'+e.message);}};
+$('#chat-history-open').onclick=async()=>{try{closeChatMenu();$('#chat-history-dialog').openPage();await searchChatHistory();}catch(e){chatStatus('历史记录打开失败：'+e.message);}};
 $('#chat-history-close').onclick=()=>$('#chat-history-dialog').close();
 $('#chat-history-form').onsubmit=e=>{e.preventDefault();searchChatHistory();};
 $('#chat-history-reset').onclick=()=>{$('#chat-history-form').reset();searchChatHistory();};

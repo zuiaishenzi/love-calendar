@@ -273,6 +273,7 @@ const server=http.createServer(async(req,res)=>{
     files['/timeline.js']=['timeline.js','text/javascript; charset=utf-8'];
     files['/timeline.css']=['timeline.css','text/css; charset=utf-8'];
     files['/utility-pages.css']=['utility-pages.css','text/css; charset=utf-8'];
+    files['/subpages.css']=['subpages.css','text/css; charset=utf-8'];
     files['/page-scrollbars.js']=['page-scrollbars.js','text/javascript; charset=utf-8'];
     files['/stickers.js']=['stickers.js','text/javascript; charset=utf-8'];
     files['/speech-codec.js']=['speech-codec.js','text/javascript; charset=utf-8'];

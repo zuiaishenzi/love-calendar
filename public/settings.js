@@ -93,7 +93,7 @@ setInterval(()=>{if(currentUser&&$('#lifecycle-dialog').open)renderLifecycleProg
 
 const harmonyClient=navigator.userAgent.includes('OurDaysHarmony/');
 if(navigator.userAgent.includes('OurDaysAndroid/')&&!harmonyClient){const update=$('#android-update-entry');update.hidden=false;update.onclick=()=>menuOpen(false);}
-if(harmonyClient)$('#android-update-entry').hidden=true;
+if(harmonyClient){$('#android-update-entry').hidden=true;$('#harmony-memoir').hidden=false;}
 
 // Navigation personalization is available only inside mobile clients.
 const mobilePersonalization=/OurDays(?:Android|Harmony)\//.test(navigator.userAgent);

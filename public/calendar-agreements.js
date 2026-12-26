@@ -12,7 +12,7 @@ function updateCalendarHub(){
 if(calendarHubPlatform!=='mobile')$('.view-switch').insertBefore($('#agreements-open'),$('#chat-open'));
 if(navigator.userAgent.includes('OurDaysHarmony/'))$('#agreements-view').setAttribute('data-page-scroll','');
 $('#calendar-hub-calendar').onclick=()=>switchView('calendar');
-const hubDialogOpen=()=>Boolean(document.querySelector('dialog[open]'));
+const hubDialogOpen=()=>Boolean(document.querySelector('dialog[open],[data-subpage][open]'));
 function hubGestureTarget(target){return target instanceof Element&&!target.closest('input,textarea,select,a,nav,#calendar-hub-switcher,#day-detail,button:not(.day),.agreement-check,.agreement-card-footer');}
 function hubScrollRoom(target,delta){
  for(let node=target instanceof Element?target:null;node&&node!==document.body;node=node.parentElement){const css=getComputedStyle(node);if(/auto|scroll/.test(css.overflowY)&&node.scrollHeight>node.clientHeight+2&&(delta>0?node.scrollTop+node.clientHeight<node.scrollHeight-2:node.scrollTop>2))return true;}

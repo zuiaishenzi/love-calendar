@@ -1,0 +1,71 @@
+/* Shared touch feedback, including summary, file pickers and labels with nested artwork. */
+html body,html body *{-webkit-tap-highlight-color:transparent}
+@media (hover:none),(pointer:coarse){
+ body :is(button,a[href],summary,[role=button],label:has(input),.chat-upload):not(:disabled):active{
+  filter:brightness(.96);
+ }
+ body :is(#memoir summary,.nav-position-choice,.book-options label,.check-label,.chat-upload):active{background-color:#f5e5ee;border-radius:12px}
+ body button.primary:active{background-color:#75304c}
+}
+:where(summary,[role=button],select):focus-visible{outline:2px solid #ac6484;outline-offset:2px}
+
+html.reading-subpage,html.reading-subpage body{overflow:hidden!important}
+body [data-subpage][hidden]{display:none!important}
+body [data-subpage][inert]{visibility:hidden}
+body section[data-subpage][open]{
+ position:fixed!important;inset:0!important;z-index:10000;box-sizing:border-box;
+ width:100%!important;max-width:none!important;height:var(--ourdays-viewport-height,100dvh)!important;
+ min-height:0;max-height:none!important;margin:0!important;
+ --edge:max(18px,calc((100vw - 760px)/2));
+ padding:0 var(--edge) calc(28px + env(safe-area-inset-bottom))!important;
+ overflow:auto;overscroll-behavior:contain;scrollbar-gutter:auto!important;
+ background:#fffafb;color:#654653;border:0!important;border-radius:0!important;
+ clip-path:none!important;box-shadow:none!important;touch-action:pan-y;
+}
+body section[data-subpage][open] :is(.dialog-heading,.book-head){
+ display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
+ position:sticky;top:0;z-index:8;gap:12px;background:#fffafb;
+ margin:0 0 18px;padding:calc(12px + env(safe-area-inset-top)) 0 12px;
+ border-bottom:1px solid #f1dfe7;
+}
+body section[data-subpage][open] :is(.dialog-heading,.book-head) h2{
+ margin:0;font-size:clamp(18px,4.6vw,22px);line-height:1.4;overflow-wrap:anywhere;
+ color:#75475c;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+body section[data-subpage][open] button.subpage-back{
+ grid-area:1/1;display:flex;justify-content:center;align-items:center;
+ min-width:64px;width:auto!important;height:40px!important;margin:0;padding:0 10px;
+ border:0;border-radius:12px;color:var(--wine);background:#f6e9ee;font-weight:500;
+ font-family:inherit;font-size:15px!important;line-height:1.3;white-space:nowrap;
+}
+body section#chat-history-dialog .history-kicker{display:none}
+body section#memory-reply-dialog #memory-reply-list{max-height:none;overflow:visible}
+body section[data-subpage].book-modal[open],body section#stickers-dialog[open]{overflow:hidden;padding-bottom:env(safe-area-inset-bottom)!important}
+body section[data-subpage].book-modal .book-head{margin-bottom:0}
+section[data-subpage] :is(.book-scroll,#book-pages){flex:1;padding:14px 3px}
+section[data-subpage] .book-foot{padding-inline:0}
+@media(prefers-reduced-motion:no-preference){
+ section[data-subpage][open]:not([inert]){animation:subpage-enter .16s ease-out}
+ @keyframes subpage-enter{from{opacity:.95;transform:translateX(9px)}}
+}
+
+/* Mobile shells use a single trackless thumb. Suppress the older embedded rails as well. */
+html.transient-rails,html.transient-rails body,html.transient-rails body *{
+ scrollbar-width:none!important;scrollbar-gutter:auto!important;
+}
+html.transient-rails::-webkit-scrollbar,html.transient-rails body *::-webkit-scrollbar{display:none!important}
+html.transient-rails .ourdays-scroll-layer{display:none!important}
+.page-scrollbar{position:fixed;width:4px;z-index:10010;pointer-events:none;transition:opacity .16s}
+.page-scrollbar:not(.moving){opacity:0!important}
+.page-scrollbar i{position:absolute;left:0;width:4px;border-radius:4px;background:#b87591;touch-action:none}
+.page-scrollbar.moving i{pointer-events:auto;cursor:grab}
+@media(prefers-reduced-motion:reduce){.page-scrollbar{transition:none}}
+html.reading-subpage.transient-rails body>.page-scrollbar{visibility:visible!important}
+@media(pointer:fine) and (forced-colors:none){
+ html:not(.transient-rails),html:not(.transient-rails) :is(dialog,[data-page-scroll],[data-subpage],#chat-messages,.book-scroll,#book-pages,.workspace>aside):not(#memoir){
+  scrollbar-width:thin;scrollbar-color:transparent transparent;transition:scrollbar-color .16s;
+ }
+ html:not(.transient-rails).scroll-feedback,html:not(.transient-rails) .scroll-feedback:not(#memoir){
+  scrollbar-color:#bc809c transparent!important;
+ }
+}

@@ -23,11 +23,6 @@
  #widget-note-form{padding-top:6px}
 
 }
-html.page-scrollbars-ready,html.page-scrollbars-ready [data-page-scroll]{scrollbar-width:none!important}
-html.page-scrollbars-ready::-webkit-scrollbar,html.page-scrollbars-ready [data-page-scroll]::-webkit-scrollbar{display:none!important;width:0!important}
-.page-scrollbar{position:fixed;width:5px;z-index:30;border-radius:8px;background:#f5e3df;pointer-events:none}
-.page-scrollbar>i{display:block;position:absolute;left:0;width:5px;min-height:28px;border:1px solid #fff6f0;border-radius:8px;background:linear-gradient(#e7a9b2,#b96787);box-shadow:0 1px 3px #99566a30;pointer-events:auto;touch-action:none;cursor:grab}
-.page-scrollbar>i:active{cursor:grabbing}
 @media(max-width:760px){.utility-page,#widget-notes-dialog.utility-page{padding:12px 10px 20px 0}.utility-panel{padding:20px 17px;border-radius:20px}.utility-page .dialog-heading h2{font-size:25px}body.android-app #app.nav-bottom:is([data-main-view="personal"],[data-main-view="security"],[data-main-view="system"],[data-main-view="notes"]){padding-bottom:calc(69px + env(safe-area-inset-bottom,0px))}}
 
 @media(max-width:760px){

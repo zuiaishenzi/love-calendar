@@ -108,7 +108,7 @@ test('返回键逐层关闭弹窗，按钮关闭及快速切换不残留历史',
  const entries=[null];let cursor=0;
  const history={get state(){return entries[cursor];},replaceState(value){entries[cursor]=value;},pushState(value){entries.splice(cursor+1);entries.push(value);cursor++;},go(delta){queue.push(()=>{cursor+=delta;assert.ok(cursor>=0);listeners.popstate();});}};
  let editing=false;const surface={addEventListener:(event,fn)=>listeners[event]=fn};
- runInNewContext(readFileSync(new URL('./public/dialog-history.js',import.meta.url),'utf8'),{history,document:{querySelectorAll:()=>dialogs},window:surface,exitMemoEditMode:()=>{editing=false;}});
+ runInNewContext(readFileSync(new URL('./public/dialog-history.js',import.meta.url),'utf8'),{history,document:{querySelectorAll:selector=>selector==='dialog'?dialogs:[]},window:surface,exitMemoEditMode:()=>{editing=false;}});
  const flush=()=>{let n=0;while(queue.length){assert.ok(n++<40,'history loop');queue.shift()();}};
  const [day,editor,photo,profile,password]=dialogs;
  day.showModal();editor.showModal();photo.showModal();assert.equal(cursor,3);assert.equal(dialogs.find(d=>d.open),photo);

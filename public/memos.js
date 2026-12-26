@@ -7,7 +7,7 @@ function openMemoEditor(note=null){
  $('#memo-form').elements.day.value=localDay();
  const summarized=Boolean(note&&memoData.summary?.some(item=>item.id===note.id));$('#memo-editor-title').textContent=note?'编辑原文':'新增备忘录';$('#memo-source-warning').hidden=!summarized;
  if(note){memoImages=(note.images||[]).map(image=>({id:image.id}));paintMemoImages();memoEditing=note.id;const f=$('#memo-form');f.elements.day.value=note.day||'2026-10-07';f.elements.title.value=note.title||'';f.elements.body.value=note.body;f.elements.category_id.value=note.category_id??(summarized?'':note.ai_category?'ai:'+note.ai_category:'');$('#memo-save').textContent='保存修改';}
- $('#memo-cancel').hidden=false;$('#memo-editor-dialog').showModal();$('#memo-form').elements.body.focus();
+ $('#memo-cancel').hidden=false;$('#memo-editor-dialog').openPage();$('#memo-form').elements.body.focus();
 }
 function renderMemos(){
  const readOnly=Boolean(currentUser?.lifecycle?.readonly),select=$('#memo-category'),value=select.value;
@@ -74,7 +74,7 @@ function renderMemoOriginals(){
  if(!days.size)list.append(el('p','还没有记录，先新增一件小事吧。','memo-empty'));
  for(const [day,notes] of days){const section=el('section',undefined,'memo-diary-day');for(const note of notes){const article=el('article',undefined,'memo-diary-entry');article.append(el('h4',dateTitle(day)),el('p',note.body,'memo-text'));const pictures=el('div',undefined,'memo-images');for(const photo of note.images||[]){const img=el('img');img.src='/api/memos/images/'+photo.id;img.alt='备忘图片';img.loading='lazy';img.onclick=()=>openPhoto(img);pictures.append(img);}article.append(pictures);const actions=el('div',undefined,'memo-actions'),edit=el('button','编辑'),remove=el('button','删除');edit.disabled=remove.disabled=readOnly||memoBusy;edit.onclick=()=>openMemoEditor(note);remove.onclick=()=>{if(confirm('删除这条原文及从中提取的全部要点？'))memoMutate('/api/memos/notes/'+note.id,'DELETE',{});};actions.append(edit,remove);article.append(actions);section.append(article);}list.append(section);}
 }
-$('#memo-originals-open').onclick=()=>{if(!memoData)return;renderMemoOriginals();$('#memo-originals-dialog').showModal();};
+$('#memo-originals-open').onclick=()=>{if(!memoData)return;renderMemoOriginals();$('#memo-originals-dialog').openPage();};
 $('#memo-originals-dialog').addEventListener('close',()=>{if(!$('#memo-originals-dialog').open)$('#memo-originals-list').replaceChildren();});
 $('#memo-originals-close').onclick=()=>$('#memo-originals-dialog').close();
 
@@ -86,7 +86,7 @@ function openMemoPointEditor(entry){
  if(memoBusy||currentUser?.lifecycle?.readonly)return;memoPointEditing=entry;const form=$('#memo-point-form');form.reset();form.elements.text.value=entry.text;form.elements.text.maxLength=entry.extracted?500:20000;form.elements.text.required=entry.extracted||!entry.note.images?.length;$('#memo-point-status').textContent='';$('#memo-point-hint').textContent=entry.extracted?'只修改这条要点，原文和其他条目会保留。':'内容与类别一起保存，原有日期和图片会保留。';
  const categories=$('#memo-point-categories'),current=memoEntryKey(entry);categories.replaceChildren();const choices=[...(!entry.extracted?[['待整理','pending']]:[]),...(memoData.ai_categories||[]).map(name=>[name,'ai:'+name]),...memoData.categories.map(category=>[category.name+' · 自定义','custom:'+category.id])];
  for(const [name,value] of choices){const label=el('label',undefined,'memo-category-choice'),input=el('input');input.type='radio';input.name='target';input.value=value;input.checked=value===current;input.required=true;label.append(input,el('span',name));categories.append(label);}
- const pictures=$('#memo-point-images');pictures.replaceChildren();if(!entry.extracted)for(const photo of entry.note.images||[]){const img=el('img');img.src='/api/memos/images/'+photo.id;img.alt='备忘图片';img.onclick=()=>openPhoto(img);pictures.append(img);}$('#memo-point-dialog').showModal();
+ const pictures=$('#memo-point-images');pictures.replaceChildren();if(!entry.extracted)for(const photo of entry.note.images||[]){const img=el('img');img.src='/api/memos/images/'+photo.id;img.alt='备忘图片';img.onclick=()=>openPhoto(img);pictures.append(img);}$('#memo-point-dialog').openPage();
 }
 $('#memo-point-close').onclick=$('#memo-point-cancel').onclick=()=>$('#memo-point-dialog').close();
 $('#memo-point-dialog').addEventListener('close',()=>{if(!$('#memo-point-dialog').open)memoPointEditing=null;});
