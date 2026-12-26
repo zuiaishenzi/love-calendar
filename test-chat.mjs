@@ -302,7 +302,7 @@ test('原生录音在聊天内显示计时，结束与取消恢复按钮',()=>{
 test('发送期间显示临时消息，成功移除加载状态，预览不重复上传',async()=>{
  const source=readFileSync(new URL('./public/chat.js',import.meta.url),'utf8'),code=source.slice(source.indexOf('async function sendChat(input){'),source.indexOf("$('#chat-form').onsubmit"));let resolve,sent;const pending=new Promise(r=>resolve=r),renders=[],statuses=[];
  const context={chatSending:false,chatOwner:1,chatPending:null,chatRows:[],chatRenderKey:'',Date,renderChat:()=>renders.push(context.chatPending),chatStatus:text=>statuses.push(text),api:async(url,method,input)=>{sent=input;await pending;return {id:123};},syncChat:async()=>{}};
- const send=runInNewContext(code+';sendChat',context),task=send({kind:'image',data:'bytes',preview:'data:image/png;base64,bytes'});assert.equal(context.chatPending.pending,true);assert.equal(sent.preview,undefined);assert.equal(sent.data,'bytes');resolve();assert.equal(await task,true);assert.equal(context.chatPending,null);assert.equal(context.chatRows[0].id,123);assert.deepEqual(statuses,['']);
+ const send=runInNewContext(code+';sendChat',context),task=send({kind:'image',data:'bytes',preview:'data:image/png;base64,bytes'});assert.equal(context.chatPending.pending,true);assert.equal(context.chatPending.data,undefined);assert.equal(sent.preview,undefined);assert.equal(sent.data,'bytes');resolve();assert.equal(await task,true);assert.equal(context.chatPending,null);assert.equal(context.chatRows[0].id,123);assert.equal(context.chatRows[0].data,undefined);assert.equal(context.chatRows[0].preview,undefined);assert.deepEqual(statuses,['']);
 });
 
 test('按住录音松开发送、滑动取消或转文字填入草稿，短按不录音',async()=>{

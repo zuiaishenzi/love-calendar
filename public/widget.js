@@ -24,8 +24,17 @@ function openWidgetNotes(){if(!currentUser)return;menuOpen(false);widgetHistoryO
 $('#widget-notes-open').onclick=openWidgetNotes;$('#widget-notes-close').onclick=()=>switchView('calendar');
 for(const b of document.querySelectorAll('[data-widget-box]'))b.onclick=()=>{widgetBox=b.dataset.widgetBox;widgetNotes=[];paintWidgetNotes();loadWidgetNotes();};
 $('#widget-notes-more').onclick=()=>loadWidgetNotes(true);
-$('#widget-note-form').onsubmit=async event=>{event.preventDefault();if(widgetBusy)return;const owner=currentUser?.id,text=event.target.elements.text.value;widgetBusy=true;paintWidgetNotes();try{await api('/api/widget/notes','POST',{text});if(owner!==currentUser?.id)return;event.target.reset();widgetBox='sent';await loadWidgetNotes();$('#widget-note-status').textContent='已经把这份心意送给对方。';nativeWidget('refresh');}catch(e){if(owner===currentUser?.id)$('#widget-note-status').textContent=e.message;}finally{widgetBusy=false;if(owner===currentUser?.id)paintWidgetNotes();}};
-function leaveWidgetNotes(){widgetRequest++;}
+$('#widget-note-form').onsubmit=async event=>{event.preventDefault();if(widgetBusy)return;const owner=currentUser?.id,text=event.target.elements.text.value;widgetBusy=true;$('#widget-note-send').disabled=true;try{await api('/api/widget/notes','POST',{text});if(owner!==currentUser?.id)return;event.target.reset();if(view!=='notes'){nativeWidget('refresh');return;}widgetBox='sent';await loadWidgetNotes();$('#widget-note-status').textContent='已经把这份心意送给对方。';nativeWidget('refresh');}catch(e){if(owner===currentUser?.id)$('#widget-note-status').textContent=e.message;}finally{widgetBusy=false;$('#widget-note-send').disabled=Boolean(currentUser?.lifecycle?.readonly);}};
+function leaveWidgetNotes(){
+ widgetRequest++;widgetHistoryOwner=null;widgetNotes=[];widgetMore=false;
+ $('#widget-notes-list').replaceChildren();$('#widget-notes-more').hidden=true;
+}
+function leaveWidgetSettings(){
+ widgetSettingsRequest++;widgetSettingsBusy=false;
+ if(widgetAppearanceTimer!==null)saveWidgetAppearance();
+ closeWidgetDate();closeWidgetColorPicker();clearWidgetCards();clearWidgetPhoto();
+ widgetReminderRows=[];$('#widget-reminder-options').replaceChildren();
+}
 async function setWidgetCountdown(id){try{await api('/api/widget/settings','PUT',{reminderId:id});$('#reminders-error').textContent='已设为你的桌面倒计时';nativeWidget('refresh');}catch(e){$('#reminders-error').textContent=e.message;}}
 function openWidgetLink(detail=null){
  const url=new URL(location.href),target=detail?.target||url.searchParams.get('widget'),owner=Number(detail?.owner||url.searchParams.get('widgetOwner'));if(!target||!currentUser)return;
@@ -93,7 +102,7 @@ function paintWidgetAppearance(){
  for(const [id,variable] of [['widget-title-color','--widget-title'],['widget-text-color','--widget-text'],['widget-caption-color','--widget-caption']]){const button=$('[data-widget-color="'+id+'"]'),value=preview.style.getPropertyValue(variable);button.disabled=!widgetAppearanceCapable||id!=='widget-text-color'&&!widgetRegionalCapable;button.style.setProperty('--swatch',value);button.dataset.color=value;button.querySelector('span').textContent=value.toUpperCase();}
 }
 function loadWidgetAppearance(){
- if(widgetAppearanceTimer!==null)return;
+ if(view!=='widget'||widgetAppearanceTimer!==null)return;
  $('#widget-appearance-controls').disabled=!widgetAppearanceCapable;
  if(!widgetAppearanceCapable){$('#widget-appearance-status').textContent='更新客户端后，可以调整照片遮罩与文字颜色。';return;}
  let style;try{style=JSON.parse(nativeWidget('appearance-current')||'null');}catch{return;}if(!style)return;
@@ -161,8 +170,9 @@ function loadWidgetCards(){
  rows.forEach((row,index)=>{const slide=el('div',undefined,'widget-card-slide');slide.dataset.card=String(row.id);let card;if(String(row.id)===selected){card=preview;}else{card=el('div',undefined,'widget-setting-preview widget-bg-'+(widgetPresetNames[row.preset]?row.preset:'rose'));card.append(el('small','朝夕 · 桌面卡片'),el('strong',index===rows.length-1?'留一个新的期待':'把下一个期待，放在这里'),el('span','留言与倒计时'));const a=row.appearance||{};card.style.setProperty('--widget-overlay',String((a.overlay??12)/100));if(a.mode==='custom'){for(const [key,value] of [['text',a.color],['title',a.titleColor],['caption',a.captionColor]])if(/^#[\da-f]{6}$/i.test(value||''))card.style.setProperty('--widget-'+key,value);}
  if(a.preview){try{const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(a.preview),c=>c.charCodeAt(0))],{type:'image/jpeg'}));widgetCardsUrls.push(url);card.style.setProperty('--widget-preview-image','url("'+url+'")');}catch{}}
  }
- if(index===rows.length-1){const add=el('button','＋','widget-card-add');add.type='button';add.setAttribute('aria-label','添加这张新卡片到桌面');add.onclick=()=>{selectWidgetCard(String(row.id));nativeWidget('pin');};card.append(add);}slide.append(card);const caption=el('button',index===rows.length-1?'＋ 新建卡片':'桌面卡片 '+(index+1),'widget-card-label');caption.type='button';caption.onclick=()=>{selectWidgetCard(String(row.id));if(index===rows.length-1)nativeWidget('pin');};slide.append(caption);track.append(slide);});
- const current=rows.findIndex(row=>String(row.id)===selected);track.scrollLeft=Math.max(0,current)*track.clientWidth;track.onscroll=()=>{clearTimeout(widgetCardsTimer);widgetCardsTimer=setTimeout(()=>{const index=Math.round(track.scrollLeft/track.clientWidth),row=rows[index];if(row)selectWidgetCard(String(row.id));},140);};
+ const id=String(row.id),isNew=index===rows.length-1;
+ if(isNew){const add=el('button','＋','widget-card-add');add.type='button';add.setAttribute('aria-label','添加这张新卡片到桌面');add.onclick=()=>{selectWidgetCard(id);nativeWidget('pin');};card.append(add);}slide.append(card);const caption=el('button',index===rows.length-1?'＋ 新建卡片':'桌面卡片 '+(index+1),'widget-card-label');caption.type='button';caption.onclick=()=>{selectWidgetCard(id);if(isNew)nativeWidget('pin');};slide.append(caption);track.append(slide);});
+ const ids=rows.map(row=>String(row.id)),current=ids.indexOf(selected);track.scrollLeft=Math.max(0,current)*track.clientWidth;track.onscroll=()=>{clearTimeout(widgetCardsTimer);widgetCardsTimer=setTimeout(()=>{const index=Math.round(track.scrollLeft/track.clientWidth),id=ids[index];if(id)selectWidgetCard(id);},140);};
  $('#widget-pin').hidden=true;$('#widget-pin').textContent=selected===nextId?'＋ 添加这张新卡片到桌面':'＋ 添加新卡片';
 }
 function selectWidgetCard(id){

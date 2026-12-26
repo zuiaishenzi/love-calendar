@@ -40,7 +40,7 @@ function renderMemos(){
  for(const kind of new Set([...(memoData.ai_categories||[]),...automatic.filter(e=>e.kind!=='待整理').map(e=>e.kind)])){const notes=automatic.filter(e=>e.kind===kind);if(notes.length||memoEditMode)group(kind,notes);}
  for(const category of memoData.categories)group(category.name,entries.filter(e=>e.kind==='custom:'+category.id),category);
  const cards=[...list.querySelectorAll('.memo-group')],rank=new Map((memoData.order||[]).map((key,index)=>[key,index]));cards.sort((a,b)=>(rank.get(a.dataset.key)??1000)-(rank.get(b.dataset.key)??1000));for(const card of cards)list.append(card);
- renderMemoCategories();renderMemoOriginals();
+ renderMemoCategories();if($('#memo-originals-dialog').open)renderMemoOriginals();
 }
 async function memoMutate(url,method,data,closeEditor=false){
  if(memoBusy)return;memoBusy=true;renderMemos();memoStatus('正在保存…');const owner=memoUser;
@@ -75,6 +75,7 @@ function renderMemoOriginals(){
  for(const [day,notes] of days){const section=el('section',undefined,'memo-diary-day');for(const note of notes){const article=el('article',undefined,'memo-diary-entry');article.append(el('h4',dateTitle(day)),el('p',note.body,'memo-text'));const pictures=el('div',undefined,'memo-images');for(const photo of note.images||[]){const img=el('img');img.src='/api/memos/images/'+photo.id;img.alt='备忘图片';img.loading='lazy';img.onclick=()=>openPhoto(img);pictures.append(img);}article.append(pictures);const actions=el('div',undefined,'memo-actions'),edit=el('button','编辑'),remove=el('button','删除');edit.disabled=remove.disabled=readOnly||memoBusy;edit.onclick=()=>openMemoEditor(note);remove.onclick=()=>{if(confirm('删除这条原文及从中提取的全部要点？'))memoMutate('/api/memos/notes/'+note.id,'DELETE',{});};actions.append(edit,remove);article.append(actions);section.append(article);}list.append(section);}
 }
 $('#memo-originals-open').onclick=()=>{if(!memoData)return;renderMemoOriginals();$('#memo-originals-dialog').showModal();};
+$('#memo-originals-dialog').addEventListener('close',()=>{if(!$('#memo-originals-dialog').open)$('#memo-originals-list').replaceChildren();});
 $('#memo-originals-close').onclick=()=>$('#memo-originals-dialog').close();
 
 function renderMemoCategories(){

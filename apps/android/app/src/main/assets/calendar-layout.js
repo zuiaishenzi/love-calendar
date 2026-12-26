@@ -36,7 +36,11 @@
   if(frame){cancelAnimationFrame(frame);frame=0;}
   measure();
  };
- new MutationObserver(refresh).observe(document,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','aria-pressed','class']});
+ // ResizeObserver covers content changes inside the header and footer.
+ new MutationObserver(records=>{
+  if(!records||records.some(({target})=>target===document||target===root||target===document.body||
+    target.matches?.('#app,.workspace,.calendar,#grid,#calendar-view,.view-switch,.app-topbar,#app>.bottom,#app>#status')))refresh();
+ }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','aria-pressed','class']});
  stylesheet.addEventListener('load',refresh);
  window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);
  window.addEventListener('ourdays-android-viewport',schedule);

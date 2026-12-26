@@ -58,7 +58,7 @@ body.harmony-app .ourdays-scrollbar>i:active{cursor:grabbing;background:linear-g
 export const HARMONY_SCROLLBARS: string = `(()=>{
  if(typeof document.querySelector!=='function')return;
  const entries=new Map(),layers=new Map();let frame=0,needsScan=true,drag=null;
- const own=node=>node?.nodeType===1&&!!node.closest('.ourdays-scrollbar,.ourdays-scroll-layer');
+ const own=node=>node?.nodeType===1&&!!node.closest('.ourdays-scrollbar,.ourdays-scroll-layer,#timeline-slider');
  const schedule=(scan=false)=>{needsScan=needsScan||scan;if(!frame)frame=requestAnimationFrame(update);};
  const viewport=()=>({width:Math.min(innerWidth,window.visualViewport?.width||innerWidth),height:Math.min(innerHeight,window.visualViewport?.height||innerHeight,parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ourdays-viewport-height'))||innerHeight)});
  const scrollable=node=>{
@@ -205,7 +205,11 @@ export const HARMONY_LAYOUT: string = `(()=>{
   }
   schedule();
  };
- new MutationObserver(refresh).observe(document,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','aria-pressed','class']});
+ // ResizeObserver covers content changes inside the header and footer.
+ new MutationObserver(records=>{
+  if(!records||records.some(({target})=>target===document||target===document.documentElement||target===document.body||
+    target.matches?.('#app,.workspace,.calendar,#grid,#calendar-view,.view-switch,.app-topbar,#app>.bottom,#app>#status')))refresh();
+ }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','aria-pressed','class']});
  window.addEventListener('resize',schedule);
  window.addEventListener('ourdays-viewport',schedule);
  window.visualViewport?.addEventListener('resize',schedule);

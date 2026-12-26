@@ -7,12 +7,16 @@
   frame=0;
   let moving=false;
   for(const [node,entry] of entries){
+   if(!node.isConnected||node.closest('[hidden]')||node.id==='memoir'&&document.getElementById('timeline-slider')){
+    if(!entry.rail.hidden)entry.rail.hidden=true;
+    continue;
+   }
    if(node.getAnimations?.().some(animation=>animation.playState==='running'))moving=true;
    const rect=node.getBoundingClientRect(),max=node.scrollHeight-node.clientHeight;
-   if(node.closest('[hidden]')||max<=2||rect.height<45||!node.isConnected){entry.rail.hidden=true;continue;}
+   if(max<=2||rect.height<45){if(!entry.rail.hidden)entry.rail.hidden=true;continue;}
    const top=Math.max(0,rect.top)+10,bottom=Math.min(innerHeight,rect.bottom)-10,height=bottom-top;
-   if(height<30){entry.rail.hidden=true;continue;}
-   const length=Math.max(28,height*node.clientHeight/node.scrollHeight);entry.max=max;entry.travel=Math.max(0,height-length);entry.rail.hidden=false;
+   if(height<30){if(!entry.rail.hidden)entry.rail.hidden=true;continue;}
+   const length=Math.max(28,height*node.clientHeight/node.scrollHeight);entry.max=max;entry.travel=Math.max(0,height-length);if(entry.rail.hidden)entry.rail.hidden=false;
    entry.rail.style.cssText='left:'+Math.min(innerWidth-7,rect.right+3)+'px;top:'+top+'px;height:'+height+'px;';
    entry.thumb.style.cssText='height:'+length+'px;top:'+(Math.max(0,Math.min(max,node.scrollTop))*entry.travel/max)+'px;';
   }
