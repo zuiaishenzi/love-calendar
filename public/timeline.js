@@ -60,7 +60,7 @@ const memoirReader=(()=>{
  function cardFor(row){
   const article=el('article',undefined,'timeline-card');
   article.dataset.memory=row.id;article.dataset.day=row.day;
-  const tools=el('details'),toggle=el('summary','•••'),actions=el('div',undefined,'timeline-actions');
+  const tools=el('details'),toggle=el('summary'),actions=el('div',undefined,'timeline-actions');
   toggle.setAttribute('aria-label','回忆操作');tools.name='timeline-actions';
   const jump=el('button','查看这一天'),edit=el('button',perspectiveAction(row));
   jump.onclick=async()=>{tools.open=false;selected=row.day;month=row.day.slice(0,7);await switchView('calendar');$('#selected-label').scrollIntoView({block:'center'});};

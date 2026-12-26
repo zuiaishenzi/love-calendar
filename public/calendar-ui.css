@@ -18,7 +18,8 @@
  html[data-calendar-desktop-density="compact"] #app:has(#calendar-view[aria-pressed="true"]) .calendar .day .day-statuses{bottom:2px;min-height:8px}
 }
 @media(max-width:760px){
- #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden]))>.intro{display:flex!important;padding:10px 2px 12px!important;flex:none}
+ #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden]))>.intro{display:flex!important;padding:var(--calendar-intro-padding,10px 2px 12px)!important;flex:none}
+ body.android-app .workspace>.calendar{margin-bottom:auto}
  html[data-calendar-scroll="true"] #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden])) .workspace{overflow-y:auto!important;justify-content:flex-start;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d8bdcb transparent}
 
  #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden])){height:var(--android-calendar-viewport,var(--ourdays-viewport-height,100dvh))!important;min-height:0!important;display:flex!important;flex-direction:column;overflow:hidden!important}
@@ -27,6 +28,9 @@
  #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden])) .calendar>.calendar-toolbar{padding:12px 14px!important;min-height:0;flex:none;flex-wrap:wrap;justify-content:space-between}
  #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden])) .calendar>.week{padding:9px 0!important;font-size:11px;color:#ad92a2;background:#fcf7fa;border-top:1px solid #f1e7ed}
  #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden])) .calendar>.grid{flex:none!important;min-height:0!important;grid-template-rows:repeat(var(--calendar-rows,6),var(--calendar-grid-cell,62px))!important;grid-auto-rows:var(--calendar-grid-cell,62px)!important}
+ /* Harmony sets a fixed grid height. Keep the last row inside its bottom border. */
+ html[data-calendar-scroll="true"] body.harmony-app .calendar>#grid{height:auto!important}
+ html:not([data-calendar-scroll="true"]) body.harmony-app #app:has(#calendar-view[aria-pressed="true"]) .calendar>#grid{grid-template-rows:repeat(var(--ourdays-calendar-rows,6),minmax(0,1fr))!important}
  #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden])) .calendar .grid>:is(.day,.blank){min-height:0!important;aspect-ratio:auto!important;padding:var(--calendar-cell-pad,3px) 2px!important;gap:var(--calendar-cell-gap,3px)!important;border-color:#f2e9ef;background:#fffdfd}
  #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden])) .calendar .grid>.day{align-items:center!important;justify-content:center!important;text-align:center!important}
  #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden])) .calendar .grid>.day:has(.day-statuses){padding-bottom:var(--calendar-marker-padding,12px)!important}

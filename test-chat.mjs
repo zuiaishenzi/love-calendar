@@ -438,14 +438,18 @@ test('图片查看器仅在打开时显示，整张图片可点击关闭且不�
 });
 
 
-test('客户端下载按平台展示，未发布和错误不生成链接，不接受外站地址',async()=>{
+test('客户端下载仅展示安卓和鸿蒙，未发布和错误不生成链接，不接受外站地址',async()=>{
  const source=readFileSync(new URL('./public/client-downloads.js',import.meta.url),'utf8');
  class Node{constructor(tag,text){this.tag=tag;this.textContent=text;this.children=[];this.hidden=false;}append(...items){this.children.push(...items);}replaceChildren(){this.children=[];}}
  const nodes=new Map(),get=id=>{if(!nodes.has(id))nodes.set(id,new Node('div'));return nodes.get(id);};
- const context={navigator:{userAgent:'browser'},$:get,el:(...args)=>new Node(...args),Promise,URL,location:{href:'https://love.11215739.xyz:11961/',origin:'https://love.11215739.xyz:11961'},menuOpen:()=>{},api:async url=>url.includes('android')?{available:true,downloadUrl:'/api/app/download/a.apk',filename:'a.apk',versionName:'1.8.0',size:1024}:url.includes('windows')?{available:true,downloadUrl:'https://evil.example/b.exe'}:{available:false}};
- const refresh=runInNewContext(source+';refreshClientDownloads',context);await refresh();const rows=get('#client-download-list').children;assert.equal(rows.length,3);assert.equal(rows[0].children[2].hidden,false);assert.equal(rows[0].children[2].href,'/api/app/download/a.apk');assert.equal(rows[1].children[2].hidden,true);assert.equal(rows[2].children[2].hidden,true);assert.ok(rows[0].children[1].textContent.includes('安装包大小：1.0 KB'));
+ const requests=[];
+ const context={navigator:{userAgent:'browser'},$:get,el:(...args)=>new Node(...args),Promise,URL,location:{href:'https://love.11215739.xyz:11961/',origin:'https://love.11215739.xyz:11961'},menuOpen:()=>{},api:async url=>{requests.push(url);return url.includes('android')?{available:true,downloadUrl:'/api/app/download/a.apk',filename:'a.apk',versionName:'1.8.0',size:1024}:{available:true,downloadUrl:'https://evil.example/b.hap'};}};
+ const refresh=runInNewContext(source+';refreshClientDownloads',context);await refresh();const rows=get('#client-download-list').children;
+ assert.deepEqual(requests,['/api/app/update?platform=android','/api/app/update?platform=harmony']);
+ assert.deepEqual(rows.map(row=>row.children[0].textContent),['Android 安卓版','HarmonyOS 鸿蒙测试版']);
+ assert.equal(rows[0].children[2].hidden,false);assert.equal(rows[0].children[2].href,'/api/app/download/a.apk');assert.equal(rows[1].children[2].hidden,true);assert.equal(rows[1].children[1].textContent,'暂时无法获取，请重新打开设置');assert.ok(rows[0].children[1].textContent.includes('安装包大小：1.0 KB'));
  context.api=async()=>({available:false});await refresh();assert.equal(get('#client-download-list').children[1].children[1].textContent,'暂未发布');
- context.api=async url=>url.includes('harmony')?{available:true,downloadUrl:'/api/app/download/a.hap',filename:'a.hap',versionName:'1.8.0',size:134009}:{available:false};await refresh();const harmony=get('#client-download-list').children[2];assert.equal(harmony.children[2].hidden,false);assert.equal(harmony.children[2].href,'/api/app/download/a.hap');assert.match(harmony.children[1].textContent,/需匹配设备签名/);
+ context.api=async url=>url.includes('harmony')?{available:true,downloadUrl:'/api/app/download/a.hap',filename:'a.hap',versionName:'1.8.0',size:134009}:{available:false};await refresh();const harmony=get('#client-download-list').children[1];assert.equal(harmony.children[2].hidden,false);assert.equal(harmony.children[2].href,'/api/app/download/a.hap');assert.match(harmony.children[1].textContent,/需匹配设备签名/);
 });
 
 

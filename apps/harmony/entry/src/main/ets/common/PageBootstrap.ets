@@ -33,7 +33,8 @@ body.harmony-app #app[data-harmony-view="chat"] #chat-dialog.main-view{flex:1 1 
 }
 @media(max-width:760px) and (max-height:680px){
  body.harmony-app #app[data-harmony-view="calendar"]>.intro{padding:5px 2px!important}
- body.harmony-app #app[data-harmony-view="calendar"]>.intro #home-quote{font-size:16px;line-height:1.4}
+ body.harmony-app #app[data-harmony-view="calendar"]>.intro p{font-size:11px;line-height:1.4}
+ body.harmony-app #app[data-harmony-view="calendar"] #home-quote{font-size:18px!important;line-height:1.35!important}
  body.harmony-app #app[data-harmony-view="calendar"] .toolbar{padding:6px 8px!important;gap:4px}
  body.harmony-app #app[data-harmony-view="calendar"] .toolbar h2{font-size:21px}
  body.harmony-app #app[data-harmony-view="calendar"] .week{padding:6px 0}

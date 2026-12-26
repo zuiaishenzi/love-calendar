@@ -51,9 +51,16 @@ section[data-subpage] .book-foot{padding-inline:0}
 
 /* Mobile shells use a single trackless thumb. Suppress the older embedded rails as well. */
 html.transient-rails,html.transient-rails body,html.transient-rails body *{
- scrollbar-width:none!important;scrollbar-gutter:auto!important;
+ scrollbar-width:none!important;scrollbar-gutter:auto!important;scrollbar-color:transparent transparent!important;
 }
-html.transient-rails::-webkit-scrollbar,html.transient-rails body *::-webkit-scrollbar{display:none!important}
+/* Cover the document, body and nested scrollers on WebViews with overlay scrollbars. */
+html.transient-rails::-webkit-scrollbar,html.transient-rails *::-webkit-scrollbar{
+ display:none!important;width:0!important;height:0!important;background:transparent!important;
+}
+html.transient-rails::-webkit-scrollbar-thumb,html.transient-rails *::-webkit-scrollbar-thumb,
+html.transient-rails::-webkit-scrollbar-track,html.transient-rails *::-webkit-scrollbar-track{
+ background:transparent!important;border:0!important;box-shadow:none!important;
+}
 html.transient-rails .ourdays-scroll-layer{display:none!important}
 .page-scrollbar{position:fixed;width:4px;z-index:10010;pointer-events:none;transition:opacity .16s}
 .page-scrollbar:not(.moving){opacity:0!important}

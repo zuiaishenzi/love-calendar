@@ -17,7 +17,8 @@
 #memoir .timeline-date{display:block;padding:0;font:14px/24px Georgia,serif;color:#9a6079;letter-spacing:.04em}
 #memoir .timeline-card h3{font-size:22px;line-height:1.5;color:#613849;margin:6px 0 10px}
 #memoir details{position:absolute;right:8px;top:8px}
-#memoir summary{list-style:none;padding:10px 6px 10px 14px;color:#95627a;cursor:pointer;letter-spacing:0}
+#memoir summary{display:grid;place-items:center;width:40px;height:40px;list-style:none;color:#95627a;cursor:pointer}
+#memoir summary::before{content:"";width:3px;height:3px;border-radius:50%;background:currentColor;box-shadow:-5px 0 currentColor,5px 0 currentColor}
 #memoir summary::-webkit-details-marker{display:none}
 #memoir .timeline-actions{position:absolute;z-index:3;top:100%;right:0;display:grid;gap:0;min-width:150px;margin:0;padding:5px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 22px #66314916}
 #memoir .timeline-actions button{border:0;padding:12px}

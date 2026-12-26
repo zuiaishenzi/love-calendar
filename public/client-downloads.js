@@ -9,7 +9,7 @@ function formatClientSize(bytes){
 }
 async function refreshClientDownloads(){
  const generation=++clientDownloadsGeneration,list=$('#client-download-list');list.replaceChildren();
- const rows=[['android','Android 安卓版','.apk'],['windows','Windows 电脑版','.exe'],['harmony','HarmonyOS 鸿蒙测试版','.hap']];
+ const rows=[['android','Android 安卓版','.apk'],['harmony','HarmonyOS 鸿蒙测试版','.hap']];
  await Promise.all(rows.map(async([platform,name,extension])=>{
   const row=el('div',undefined,'client-download-row'),title=el('strong',name),status=el('small','正在检查…'),action=el('a','下载安装包');
   action.hidden=true;row.append(title,status,action);list.append(row);

@@ -136,6 +136,7 @@ $('#memory-reply-form').onsubmit=async event=>{event.preventDefault();const memo
 
 if(/OurDays(?:Android|Harmony)\//.test(navigator.userAgent)){
  document.body.classList.add('android-app');
+ $('#app>.intro .eyebrow')?.remove();
  // Only lock the WebView viewport. The photo viewer scales its image independently.
  $('meta[name="viewport"]').content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no';
  document.documentElement.style.touchAction='pan-x pan-y';
