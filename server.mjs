@@ -1,3 +1,4 @@
+import {memoirJobs} from './memoir-jobs.mjs';
 import {widgetService} from './widget.mjs';
 import {agreementService} from './agreements.mjs';
 import {createHolidaySync} from './holidays.mjs';
@@ -30,13 +31,14 @@ export function createApplication({dataDir=process.env.DATA_DIR||path.join(root,
 const db=openDatabase(dataDir),lifecycle=lifecycleService(db,mailer),accounts=accountService(db,mailer,lifecycle),worker=createReminderWorker(db,mailer);
 const holidays=createHolidaySync({dataDir,fetcher:holidayFetcher});
 lifecycle.purge();
-const cleanup=setInterval(()=>{try{lifecycle.purge();}catch{console.error('账本到期清理失败');}},60000);cleanup.unref();
+const cleanup=setInterval(()=>{try{if(lifecycle.purge())exportsService.sweep();}catch{console.error('账本到期清理失败');}},60000);cleanup.unref();
 const realtime=createRealtime(accounts.authenticate,lifecycle.status);
 const memos=memoService(db,memoOrganizer);
 const agreements=agreementService(db,user=>realtime.changed(user));
 const widgets=widgetService(db);
 const stickers=stickerService(db,stickerOptions);
 const chat=chatService(db,(user,type)=>{if(type==='memory')realtime.changed(user);else realtime.chat(user);},{speechRecognizer,stickers});
+const exportsService=memoirJobs({db,dataDir,accounts,lifecycle,recognizer:speechRecognizer});
 const updateApp=appUpdates(process.env.APP_UPDATE_DIR||path.join(dataDir,'app-updates'));
 const pendingThumbnails=new Map();
 const avatarAssets=new Map();
@@ -60,7 +62,7 @@ const server=http.createServer(async(req,res)=>{
       if(req.headers.origin!==origin) throw fail(403,'请求来源不正确');
       if(!req.headers['content-type']?.startsWith('application/json')) throw fail(415,'需要 JSON 请求');
     }
-    lifecycle.purge();
+    if(lifecycle.purge())exportsService.sweep();
     const user=accounts.authenticate(req);
     const ensureWritable=()=>{if(!user||accounts.authenticate(req)?.id!==user.id)throw fail(401,'请重新登录');lifecycle.writable(user.ledger_id);};
     const accountPaths=['/api/login','/api/register','/api/email/code','/api/profile','/api/config','/api/password/reset'];
@@ -98,6 +100,9 @@ const server=http.createServer(async(req,res)=>{
         const input=await body(req),active=accounts.authenticate(req);if(!active||active.id!==user.id)throw fail(401,'请重新登录');
         const result=url.pathname.endsWith('/code')?await lifecycle.sendCode(active,input.purpose):lifecycle.confirm(active,input.purpose,input.code);
         realtime.changed(user);return send(200,result);
+      }
+      if(url.pathname==='/api/memoir/exports'||url.pathname.startsWith('/api/memoir/exports/')){
+        return await exportsService.route(req,res,url,user,req.method==='POST'?await body(req,16384):{},send);
       }
       if(!['GET','HEAD'].includes(req.method)&&!['/api/logout','/api/presence'].includes(url.pathname))lifecycle.writable(user.ledger_id);
       if(url.pathname==='/api/memoir/export'&&req.method==='GET'){
@@ -270,6 +275,10 @@ const server=http.createServer(async(req,res)=>{
     files['/utility-pages.css']=['utility-pages.css','text/css; charset=utf-8'];
     files['/page-scrollbars.js']=['page-scrollbars.js','text/javascript; charset=utf-8'];
     files['/stickers.js']=['stickers.js','text/javascript; charset=utf-8'];
+    files['/speech-codec.js']=['speech-codec.js','text/javascript; charset=utf-8'];
+    files['/memoir-export.js']=['memoir-export.js','text/javascript; charset=utf-8'];
+    files['/memoir-export.css']=['memoir-export.css','text/css; charset=utf-8'];
+    files['/memoir-book.css']=['memoir-book.css','text/css; charset=utf-8'];
     files['/speech.js']=['speech.js','text/javascript; charset=utf-8'];
     const presetAsset=url.pathname.match(/^\/avatars\/pair-([1-5])\.png$/);
     if(presetAsset&&req.method==='GET'){
@@ -282,7 +291,7 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(200,{'Content-Type':file[1]});res.end(page);
   } catch(e) {if(!e.status) console.error('请求处理失败',e.code||'internal');send(e.status||500,{error:e.status?e.message:'服务暂时不可用，请稍后重试'});}
 });
-server.on('close',()=>{clearInterval(cleanup);holidays.close();agreements.close();chat.close();realtime.close();});
+server.on('close',()=>{exportsService.close();clearInterval(cleanup);holidays.close();agreements.close();chat.close();realtime.close();});
 return {server,db,worker,realtime,lifecycle,holidays};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){

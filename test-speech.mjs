@@ -8,7 +8,7 @@ import {scryptSync} from 'node:crypto';
 import {createSpeechRecognizer,speechService} from './speech.mjs';
 import {openDatabase} from './db.mjs';
 import {createApplication} from './server.mjs';
-async function wav(){const s=readFileSync(new URL('./public/speech.js',import.meta.url),'utf8'),encode=runInNewContext(s.slice(s.indexOf('function speechWav('),s.indexOf('async function speechAudio'))+';speechWav',{Blob,ArrayBuffer,DataView,Math});return Buffer.from(await encode(new Float32Array([0,1,-1,0.25])).arrayBuffer());}
+async function wav(){const s=readFileSync(new URL('./public/speech-codec.js',import.meta.url),'utf8'),encode=runInNewContext(s.slice(s.indexOf('function speechWav('),s.indexOf('async function speechAudio'))+';speechWav',{Blob,ArrayBuffer,DataView,Math});return Buffer.from(await encode(new Float32Array([0,1,-1,0.25])).arrayBuffer());}
 test('16k PCM 转换、腾讯云签名和结果解析；密钥与空结果错误不泄漏',async()=>{
  const data=await wav(),calls=[];assert.equal(data.length,52);assert.equal(data.readInt16LE(46),32767);assert.equal(data.readInt16LE(48),-32768);
  const env={TENCENT_ASR_SECRET_ID:'test-id',TENCENT_ASR_SECRET_KEY:'test-secret'},recognizer=createSpeechRecognizer({env,now:()=>1600000000000,fetcher:async(url,options)=>{calls.push({url,...options});return {ok:true,json:async()=>({Response:options.headers['X-TC-Action']==='CreateRecTask'?{Data:{TaskId:123}}:{Data:{Status:2,ResultDetail:[{FinalSentence:'今天很开心。'}]}}})};}});

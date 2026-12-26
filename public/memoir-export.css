@@ -1,0 +1,58 @@
+.book-directory,.book-head,.book-foot,.book-options{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.book-directory{padding:8px 0}
+.book-directory button,.book-head button,.book-foot button:not(.primary),#book-stop{font:inherit;font-size:14px;color:var(--wine);background:#f6e9ee;border:0;border-radius:12px;padding:10px 14px;flex:none}
+dialog.book-modal{width:min(540px,94vw);max-height:92dvh;padding:0;background:#fffbfc;color:#654653;border:0;border-radius:22px;overflow:hidden}
+.book-modal[open]{display:flex;flex-direction:column}
+.book-modal [hidden]{display:none!important}
+.book-head,.book-foot,#book-actions{flex:none}
+.book-head{padding:18px 20px 12px}
+.book-head h2{font-size:clamp(16px,4.5vw,21px);margin:0;color:#75475c}
+.book-scroll,#book-pages{padding:2px 20px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.book-modal fieldset{min-width:0;border:none;margin:0;padding:12px 0 15px}
+.book-modal legend{font-weight:600;font-size:14px;color:#735261;padding:0}
+.book-modal label{display:flex;align-items:center;gap:7px;margin:0;font-size:14px;line-height:1.5;cursor:pointer}
+.book-modal input:is([type=radio],[type=checkbox]){width:16px;height:16px;flex:none;padding:0;margin:0;accent-color:#a25479}
+.book-options label{flex:1;min-height:42px;border-radius:12px;border:1px solid #eddee4;padding:7px 10px;background:white}
+.book-options label:has(:checked){color:#8b4266;background:#faf0f4;border-color:#c887a6}
+#book-themes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#book-themes label{position:relative;min-width:0;display:flex;flex-direction:column;gap:5px;font-size:12px}
+#book-themes input{position:absolute;opacity:0}
+#book-themes input:checked+.mini,#book-themes input:focus-visible+.mini{outline:2px solid #ac6484;outline-offset:2px}
+#book-themes input:checked~span:last-child{font-weight:bold;color:#953d68}
+.mini{width:100%;box-shadow:0 2px 6px #7a45611c;border-radius:2px 5px 5px 2px;overflow:hidden}
+.mini .cover{min-height:0;aspect-ratio:5/7;padding:9%;gap:1em;font-size:clamp(5px,1.3vw,8px)}
+.mini .cover h1{font-size:1.35em}
+.mini.gallery .cover .year{font-size:2.4em}
+.mini.journal .cover .signature,.mini.gallery .cover .signature{margin:0}
+#book-year-group{padding-top:14px}
+#book-years{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#book-years label{font-size:13px;padding:6px;background:#f7eff2;border-radius:8px}
+#book-secret input{margin-top:8px;width:100%}
+.book-modal .book-hint,#book-summary{font-size:13px;line-height:1.6;margin:8px 0 0;color:#896978}
+#book-summary{margin:0;padding:11px 20px 0;border-top:1px solid #f1e2ea}
+.book-foot{padding:12px 20px max(16px,env(safe-area-inset-bottom))}
+.book-foot button,.book-foot button:not(.primary){flex:1;padding:12px;border-radius:12px}
+#book-result{text-align:center;padding:14px 22px 30px}
+#book-progress{width:100%;accent-color:#aa6284}
+#book-detail{font-size:14px;line-height:1.7;white-space:pre-line}
+#book-download{display:block;margin:18px auto;text-decoration:none;padding:12px;border-radius:12px}
+#book-sample{width:min(650px,94vw)}
+#book-pages{background:#eee7e4;padding:14px}
+#book-pages .edition{font-size:15px;margin:0 auto;box-shadow:0 2px 12px #45122112}
+#book-pages .cover{min-height:0;aspect-ratio:148/210;max-height:64dvh;margin:auto}
+#book-pages .cover h1{font-size:2.8em;line-height:1.5}
+#book-pages .gallery .cover .year{font-size:2.4em}
+#book-pages .gallery .cover h1{font-size:1.6em}
+#book-pages .inner{padding-top:14px}
+#book-pages img{cursor:default}
+@media(max-width:420px){.book-scroll,.book-head,.book-foot{padding-inline:14px}#book-themes{gap:6px}#book-themes label{font-size:11px}.book-options{gap:6px}.book-options label{font-size:13px;padding:6px}.book-directory button{padding:8px}}
+
+
+#book-pages .paper .cover{border-bottom:6px solid #eee7e4}
+#book-pages .paper.A4{font-size:13px}
+#book-pages .paper.night{--paper:white;--ink:#162845;--muted:#35466c;--accent:#765726;--rule:#bdc6d6;--wash:#f2f5fa}
+#book-pages .paper.A4 .cover{aspect-ratio:210/297}
+#book-pages .cover .signature{font-size:.9em}
+#book-pages .cover .folio{font-size:.75em}
+#book-form .book-hint{line-height:1.55}
+#book-themes .mini .cover{width:100%}

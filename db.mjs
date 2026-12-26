@@ -84,6 +84,15 @@ export function openDatabase(dir) {
  CREATE INDEX IF NOT EXISTS chat_ledger_id ON chat_messages(ledger_id,id);`);
  if(!db.prepare('PRAGMA table_info(chat_messages)').all().some(c=>c.name==='retracted_at'))db.exec('ALTER TABLE chat_messages ADD COLUMN retracted_at INTEGER');
  db.exec(`CREATE TABLE IF NOT EXISTS memory_chat_messages(id TEXT PRIMARY KEY,memory_id INTEGER NOT NULL REFERENCES memories(id) ON DELETE CASCADE,position INTEGER NOT NULL,sender INTEGER NOT NULL REFERENCES users(id),sender_name TEXT NOT NULL,kind TEXT NOT NULL,text TEXT NOT NULL,data BLOB,mime TEXT,created INTEGER NOT NULL,UNIQUE(memory_id,position));`);
+ if(!db.prepare('PRAGMA table_info(memory_chat_messages)').all().some(c=>c.name==='source_message'))db.exec('ALTER TABLE memory_chat_messages ADD COLUMN source_message INTEGER');
+ db.exec(`CREATE INDEX IF NOT EXISTS photos_memory_author ON photos(memory_id,author);
+ CREATE INDEX IF NOT EXISTS attachments_memory_author ON memory_attachments(memory_id,author);
+ CREATE TABLE IF NOT EXISTS memoir_transcripts(
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  attachment TEXT REFERENCES memory_attachments(id) ON DELETE CASCADE,
+  saved_message TEXT REFERENCES memory_chat_messages(id) ON DELETE CASCADE,
+  text TEXT NOT NULL, CHECK ((attachment IS NULL) <> (saved_message IS NULL)),
+  UNIQUE(user_id,attachment), UNIQUE(user_id,saved_message))`);
  for(const table of ['chat_messages','memory_chat_messages'])if(!db.prepare(`PRAGMA table_info(${table})`).all().some(c=>c.name==='duration'))db.exec(`ALTER TABLE ${table} ADD COLUMN duration REAL`);
  db.exec(`CREATE TABLE IF NOT EXISTS memory_replies(id INTEGER PRIMARY KEY,memory_id INTEGER NOT NULL REFERENCES memories(id) ON DELETE CASCADE,author INTEGER NOT NULL REFERENCES users(id),body TEXT NOT NULL,created INTEGER NOT NULL);CREATE INDEX IF NOT EXISTS memory_replies_memory_author ON memory_replies(memory_id,author);`);
  db.exec('CREATE TABLE IF NOT EXISTS chat_reads(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,through_id INTEGER NOT NULL DEFAULT 0)');

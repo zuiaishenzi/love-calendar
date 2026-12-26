@@ -19,7 +19,7 @@ export function chatService(db,notify,{now=()=>Date.now(),speechRecognizer=creat
    const memoryId=db.transaction(()=>{
     const stamp=now(),id=Number(db.prepare('INSERT INTO memories(day,title,body,author,updated,ledger_id) VALUES(?,?,?,?,?,?)').run(day,'今天的对话','',user.id,stamp,ledger).lastInsertRowid);
     db.prepare('INSERT INTO perspectives(memory_id,author,body,updated) VALUES(?,?,?,?)').run(id,user.id,'',stamp);
-    rows.forEach((r,position)=>db.prepare('INSERT INTO memory_chat_messages(id,memory_id,position,sender,sender_name,kind,text,data,mime,created,duration,sticker) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(randomBytes(18).toString('hex'),id,position,r.sender,r.name,r.kind,r.text,r.data,r.mime,r.created,r.duration,r.sticker||0));return id;
+    rows.forEach((r,position)=>db.prepare('INSERT INTO memory_chat_messages(id,memory_id,position,sender,sender_name,kind,text,data,mime,created,duration,sticker,source_message) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(randomBytes(18).toString('hex'),id,position,r.sender,r.name,r.kind,r.text,r.data,r.mime,r.created,r.duration,r.sticker||0,r.id));return id;
    })();notify(user,'memory');return {id:memoryId,day,count:rows.length};
   }
   const unread=()=>{const readThrough=db.prepare('SELECT through_id FROM chat_reads WHERE user_id=?').get(user.id)?.through_id||0;return {readThrough,count:db.prepare('SELECT COUNT(*) AS n FROM chat_messages WHERE ledger_id=? AND sender!=? AND id>? AND retracted_at IS NULL').get(ledger,user.id,readThrough).n,latest:db.prepare('SELECT COALESCE(MAX(id),0) AS n FROM chat_messages WHERE ledger_id=?').get(ledger).n};};
