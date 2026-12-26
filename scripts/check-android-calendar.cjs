@@ -46,7 +46,11 @@ const origin='https://love.11215739.xyz:11961';
     const check=result=>{if(result.extent>height+1||result.outerTop!==0||result.appTop!==0||(result.innerScroll?result.workspaceBottom:result.calendarBottom)>result.limit+1||result.minCell<28||result.fit!=='true'||result.links!==1||result.violations.length)throw Error(JSON.stringify({width,height,bottom,errors,...result}));};
     for(const rows of [4,5,6]){
      await page.evaluate(rows=>document.querySelector('#grid').innerHTML=Array.from({length:rows*7},(_,i)=>'<button class="day"><span>'+(i%31+1)+'</span><small class="lunar-label">初八</small></button>').join(''),rows);
-     await page.waitForFunction(rows=>document.documentElement.style.getPropertyValue('--calendar-rows')===String(rows),rows,{timeout:3000});check(await measure());cases++;
+     await page.waitForFunction(rows=>document.documentElement.style.getPropertyValue('--calendar-rows')===String(rows),rows,{timeout:3000});
+     const result=await measure();check(result);
+     if(bottom&&!result.innerScroll&&Math.abs(result.limit-result.calendarBottom-4)>1)
+      throw Error(JSON.stringify({width,height,rows,bottom,...result}));
+     cases++;
     }
     // Font metrics, actual navigation height and a smaller native WebView must be measured again.
     await page.evaluate(()=>{

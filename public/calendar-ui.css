@@ -28,6 +28,13 @@
  #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden])) .calendar>.calendar-toolbar{padding:12px 14px!important;min-height:0;flex:none;flex-wrap:wrap;justify-content:space-between}
  #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden])) .calendar>.week{padding:9px 0!important;font-size:11px;color:#ad92a2;background:#fcf7fa;border-top:1px solid #f1e7ed}
  #app:not([hidden]):has(#calendar-view[aria-pressed="true"]):has(.workspace:not([hidden])) .calendar>.grid{flex:none!important;min-height:0!important;grid-template-rows:repeat(var(--calendar-rows,6),var(--calendar-grid-cell,62px))!important;grid-auto-rows:var(--calendar-grid-cell,62px)!important}
+ /* Use the Android shell's measured height above the bottom navigation. */
+ html[data-android-calendar-fit="true"]:not([data-calendar-scroll="true"]) #app.nav-bottom:not([hidden]):has(#calendar-view[aria-pressed="true"]) .workspace>.calendar{
+  height:var(--android-calendar-height,auto)!important;
+ }
+ html[data-android-calendar-fit="true"]:not([data-calendar-scroll="true"]) #app.nav-bottom:has(#calendar-view[aria-pressed="true"]) .calendar>#grid{
+  flex:1 1 0!important;grid-template-rows:repeat(var(--android-calendar-rows,6),minmax(0,1fr))!important;
+ }
  /* Harmony sets a fixed grid height. Keep the last row inside its bottom border. */
  html[data-calendar-scroll="true"] body.harmony-app .calendar>#grid{height:auto!important}
  html:not([data-calendar-scroll="true"]) body.harmony-app #app:has(#calendar-view[aria-pressed="true"]) .calendar>#grid{grid-template-rows:repeat(var(--ourdays-calendar-rows,6),minmax(0,1fr))!important}
