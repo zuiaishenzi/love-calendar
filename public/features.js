@@ -63,7 +63,7 @@ function placeDayDetail(){
  if(mobileCalendar.matches)$('#day-dialog-content').append(detail);
  else{$('#day-dialog').close();$('.workspace').append(detail);}
 }
-function openMobileDay(){if(mobileCalendar.matches){placeDayDetail();if(!$('#day-dialog').open)$('#day-dialog').showModal();}}
+function openMobileDay(){if(mobileCalendar.matches){placeDayDetail();$('#day-dialog').openPage();}}
 mobileCalendar.addEventListener('change',placeDayDetail);
 placeDayDetail();
 

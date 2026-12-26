@@ -148,12 +148,18 @@ async function checkNavigation(page,platform,out){
  await back();await page.click('#chat-stickers');await check('stickers-dialog');await back();
  await go('agreements');await page.click('#agreement-add');await check('agreement-editor');await back();
  await go('calendar');
- if(mobile)await page.evaluate(()=>openMobileDay());
+ const date=page.locator('#grid button.day').nth(10);
+ const day=(await date.getAttribute('aria-label')).slice(0,10);
+ await date.click();
+ if(mobile){await check('day-dialog');await capture('day');}
  await page.click('#all-reminders');await check('reminders-dialog');await page.goBack();await wait(280);
  if(mobile)assert.equal(await page.isVisible('#day-dialog'),true);
  await page.click('#add-reminder');await check('reminder-dialog');await back();
- await page.click('#add-day');await check('editor');await back();
- if(mobile){assert.equal(await page.isVisible('#day-dialog'),true);await page.click('[data-close=day-dialog]');await wait(240);}
+ await page.click('#add-day');await check('editor');
+ assert.equal(await page.inputValue('#memory-form [name=day]'),day);
+ await capture('editor');await back();
+ if(mobile){await check('day-dialog');await page.click('[data-close=day-dialog]');await wait(240);}
+ assert.equal(await date.getAttribute('aria-pressed'),'true');
  await page.evaluate(()=>openMemoryReplies({id:1,title:'沿着海岸去散步'}));await check('memory-reply-dialog');await back();
  await go('timeline');await page.waitForSelector('.timeline-card');
  assert.equal(await page.locator('.timeline-card summary').first().evaluate(e=>getComputedStyle(e).webkitTapHighlightColor),'rgba(0, 0, 0, 0)');
