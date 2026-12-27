@@ -68,6 +68,9 @@ test('注册验证、双人上限、账本隔离、邮箱配置和年度提醒',
   const find='/api/timeline/index?q='+encodeURIComponent('两个人'),page='/api/timeline?ids='+memory.data.id;
   assert.deepEqual((await call(find,'GET',undefined,bob.cookie)).data,[{id:memory.data.id,day:entry.day}]);
   assert.deepEqual((await call(page,'GET',undefined,bob.cookie)).data,shared);
+  assert.deepEqual((await call(page+'&month=2026-02','GET',undefined,bob.cookie)).data,shared);
+  assert.deepEqual((await call(page+'&month=2026-03','GET',undefined,bob.cookie)).data,[]);
+  assert.equal((await call(page+'&month=2026-13','GET',undefined,bob.cookie)).status,400);
   for(const url of [find,page,'/api/timeline/index'])assert.deepEqual((await call(url,'GET',undefined,outsider.cookie)).data,[]);
   for(const ids of ['1,a','',Array(21).fill(1).join(',')])assert.equal((await call('/api/timeline?ids='+ids,'GET',undefined,bob.cookie)).status,400);
   assert.equal((await call('/api/photos/'+shared[0].photos[0],'GET',undefined,outsider.cookie)).status,404);

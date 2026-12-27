@@ -169,9 +169,12 @@ const server=http.createServer(async(req,res)=>{
       }
       if(url.pathname==='/api/timeline' && req.method==='GET' && url.searchParams.has('ids')){
         const ids=url.searchParams.get('ids').split(',');
+        const month=url.searchParams.get('month');
+        if(month!==null&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw fail(400,'回忆月份无效');
         if(ids.length>20||ids.some(id=>!/^\d+$/.test(id)||!Number.isSafeInteger(Number(id))))throw fail(400,'回忆编号无效');
         const rows=db.prepare(`SELECT m.*,u.name AS author_name FROM memories m JOIN users u ON m.author=u.id
-          WHERE m.ledger_id=? AND m.id IN (${ids.map(()=>'?').join(',')}) ORDER BY m.day,m.id`).all(user.ledger_id,...ids.map(Number));
+          WHERE m.ledger_id=? AND m.id IN (${ids.map(()=>'?').join(',')})
+          AND (? IS NULL OR substr(m.day,1,7)=?) ORDER BY m.day,m.id`).all(user.ledger_id,...ids.map(Number),month,month);
         const photos=db.prepare('SELECT id FROM photos WHERE memory_id=? ORDER BY rowid');
         for(const row of rows){row.photos=photos.all(row.id).map(p=>p.id);attachPerspectives(row);}
         return send(200,rows);

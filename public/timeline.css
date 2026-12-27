@@ -12,6 +12,8 @@
 #timeline-feedback:empty{display:none}
 #memoir>button{margin:6px auto}
 #timeline-list{padding:12px 0 32px}
+.memoir-count{text-align:center;color:#946c7e;font-size:13px;margin:0 0 16px}
+.memoir-pull{position:fixed;left:50%;transform:translate(-50%,-50%);z-index:46;pointer-events:none;white-space:nowrap;border-radius:18px;padding:7px 13px;background:#79435dec;color:white;font-size:13px}
 #memoir .timeline-card{position:relative;padding:16px clamp(10px,3vw,25px)}
 #memoir .timeline-card+.timeline-card{margin-top:14px}
 #memoir .timeline-date{display:block;padding:0;font:14px/24px Georgia,serif;color:#9a6079;letter-spacing:.04em}

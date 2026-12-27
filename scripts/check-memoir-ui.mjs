@@ -27,11 +27,12 @@ try{
   const id=db.prepare("INSERT INTO memories(day,title,body,author,updated,ledger_id) VALUES(?,'夏日','',1,1,1)").run(year+'-07-01').lastInsertRowid;
   db.prepare("INSERT INTO perspectives(memory_id,author,body,updated) VALUES(?,1,'短短的一天。',1)").run(id);
  }
- if(navigation)for(let i=0;i<24;i++){
-  // The first July is cached, the second is outside the initial 20-card window.
-  const day=(i<12?'2025':'2026')+'-06-'+String(i%12+1).padStart(2,'0');
+ if(navigation)for(let i=0;i<36;i++){
+  // June 2026 spans two batches. Both Julys fit on one screen.
+  const day=(i<12?'2025':'2026')+'-06-'+String((i<12?i:i-12)+1).padStart(2,'0');
   const id=db.prepare("INSERT INTO memories(day,title,body,author,updated,ledger_id) VALUES(?,'散步日记','',1,1,1)").run(day).lastInsertRowid;
   db.prepare("INSERT INTO perspectives(memory_id,author,body,updated) VALUES(?,1,'今天一起去看了海。',1)").run(id);
+  if(i>=24)continue;
   db.prepare("INSERT INTO memo_notes(user_id,body,day,title) VALUES(1,'今天的海风很轻。','2026-10-07',?)").run('日记'+i);
   db.prepare("INSERT INTO chat_messages(ledger_id,sender,kind,text,created) VALUES(1,2,'text','晚安',?)").run(Date.now()-i*1000);
  }
@@ -242,7 +243,7 @@ async function checkNavigation(page,platform,out){
    await page.waitForFunction(expected=>{
     const edge=document.querySelector('.memoir-heading').getBoundingClientRect().bottom;
     const first=[...document.querySelectorAll('.timeline-card')].find(card=>card.getBoundingClientRect().bottom>edge);
-    return first?.dataset.day.startsWith(expected);
+    return first?.dataset.day.startsWith(expected)&&[...document.querySelectorAll('.timeline-card')].every(c=>c.dataset.day.startsWith(expected));
    },month,{timeout:2200});
   };
   if(touch)await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(0)]});
@@ -251,7 +252,7 @@ async function checkNavigation(page,platform,out){
   await move(1/3);await page.waitForSelector('#timeline-slider.dragging output');
   await atMonth('2025-07');
   await move(0);await atMonth('2025-06');
-  // A late response for July must not displace the cached month after reversing direction.
+  // A late response for July must not displace the selected month after reversing direction.
   const endpoint=/\/api\/timeline\?ids=/;
   let release;
   const gate=new Promise(resolve=>{release=resolve;});
@@ -270,6 +271,35 @@ async function checkNavigation(page,platform,out){
   assert.equal(await page.isVisible('#timeline-slider output'),false);
   await atMonth('2026-07');
   assert.equal(await slider.getAttribute('aria-valuenow'),'3');
+  if(touch){
+   const swipe=async(distance,expected,reverse=false)=>{
+    const rect=await page.locator('#memoir').boundingBox();
+    const send=(type,dy)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:dy===undefined?[]:[{x:rect.x+rect.width/2,y:rect.y+rect.height*.6+dy}]});
+    await send('touchStart',0);
+    const steps=Math.ceil(Math.abs(distance)/20);
+    for(let j=1;j<=steps;j++)await send('touchMove',distance*j/steps);
+    if(reverse)await send('touchMove',distance/4);
+    await send('touchEnd');await wait(360);await atMonth(expected);
+   };
+   await swipe(48,'2026-07');
+   await swipe(-120,'2026-07');
+   await swipe(120,'2026-07',true);
+   await swipe(120,'2026-06');
+   assert.ok(await page.locator('#memoir').evaluate(r=>r.scrollHeight-r.clientHeight-r.scrollTop<2));
+   await swipe(-120,'2026-07');
+   await page.click('#timeline-directory');await page.locator('#timeline-months button').nth(1).click();
+   await atMonth('2026-06');
+   assert.equal(await page.locator('.timeline-card').count(),20);
+   await page.locator('#memoir').evaluate(r=>r.scrollTop=r.scrollHeight);
+   await page.waitForFunction(()=>document.querySelectorAll('.timeline-card').length===25);
+   await atMonth('2026-06');
+   await page.locator('#memoir').evaluate(r=>r.scrollTop=0);await wait(300);
+   assert.equal(await page.locator('#memoir').evaluate(r=>r.scrollTop),0);
+   await page.locator('#memoir').evaluate(r=>r.scrollTop=24);
+   await swipe(210,'2025-07');
+   await swipe(-120,'2026-06');
+   assert.equal(await page.locator('#memoir').evaluate(r=>r.scrollTop),0);
+  }
  }
  console.log(platform,'navigation OK');
 }
