@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 umask 077
 [[ $EUID -eq 0 ]] || { echo 'Run with sudo bash deploy/install.sh'; exit 1; }
-for cmd in docker git systemctl flock tar; do command -v "$cmd" >/dev/null || { echo "Missing: $cmd"; exit 1; }; done
+for cmd in docker git systemctl flock tar gzip df du dd stat awk sort; do command -v "$cmd" >/dev/null || { echo "Missing: $cmd"; exit 1; }; done
 docker compose version >/dev/null
 docker info >/dev/null
 base=/opt/love-calendar
