@@ -2,7 +2,6 @@
 param(
     [string]$Message = 'Update website and app release',
     [string]$ApkPath,
-    [string]$WindowsPath,
     [string]$Notes = '客户端修复与体验优化',
     [switch]$CodeOnly,
     [switch]$CheckOnly
@@ -60,8 +59,7 @@ function Resolve-AppUploadPath([string]$Platform, [string]$RequestedPath, [strin
     if (-not $RequestedPath -and -not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
         if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) { throw "未找到 $Platform 安装包，且没有已发布清单；请先构建该平台，或选择只上传源码。" }
         $published = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-        $packageId = if ($Platform -eq 'Android') { 'xyz.ourdays.mobile' } else { 'xyz.ourdays.desktop' }
-        if ($published.packageId -ne $packageId -or $published.versionCode -lt 1 -or $published.versionName -notmatch '^\d+\.\d+\.\d+$' -or $published.sha256 -notmatch '^[a-f0-9]{64}$' -or $published.size -lt 1) { throw "$Platform 已发布清单无效，停止上传。" }
+        if ($published.packageId -ne 'xyz.ourdays.mobile' -or $published.versionCode -lt 1 -or $published.versionName -notmatch '^\d+\.\d+\.\d+$' -or $published.sha256 -notmatch '^[a-f0-9]{64}$' -or $published.size -lt 1) { throw "$Platform 已发布清单无效，停止上传。" }
         Write-Host "本次未构建 $Platform，保留已发布版本 $($published.versionName)（$($published.versionCode)），不修改该平台清单。"
         return $null
     }
@@ -69,7 +67,7 @@ function Resolve-AppUploadPath([string]$Platform, [string]$RequestedPath, [strin
     if (-not $resolved.StartsWith($AllowedRoot, [StringComparison]::OrdinalIgnoreCase)) { throw "$Platform 安装包必须位于仓库同级 love-app 目录。" }
     return $resolved
 }
-if ($CodeOnly -and ($ApkPath -or $WindowsPath)) { throw 'CodeOnly 与 ApkPath 不可同时使用。' }
+if ($CodeOnly -and $ApkPath) { throw 'CodeOnly 与 ApkPath 不可同时使用。' }
 if ((Invoke-RepoGit $sourceRoot @('remote', 'get-url', 'origin')) -ne 'https://github.com/zuiaishenzi/love-calendar.git') { throw '源码 origin 地址不符合约定。' }
 if ((Invoke-RepoGit $sourceRoot @('branch', '--show-current')) -ne 'main') { throw '请先切换到源码仓库的 main 分支；脚本不会自动切换或合并。' }
 if (-not $CodeOnly) {
@@ -95,15 +93,6 @@ if (-not $CodeOnly -and $ApkPath) {
     $badging = & $aapt dump badging $ApkPath
     if ($LASTEXITCODE -ne 0 -or -not ($badging -match "package: name='xyz.ourdays.mobile' versionCode='$build' versionName='$([regex]::Escape($version))'")) { throw 'APK 应用 ID、构建号或显示版本与源码不一致，请先重新构建。' }
 }
-$windowsBuild = (Get-Content (Join-Path $sourceRoot 'apps/windows/client-build.json') -Raw -Encoding UTF8 | ConvertFrom-Json).build
-$windowsSourceVersion = (Get-Content (Join-Path $sourceRoot 'apps/windows/package.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
-if (-not $CodeOnly) {
-    $WindowsPath = Resolve-AppUploadPath 'Windows' $WindowsPath (Join-Path $sourceRoot "../love-app/OurDays-$windowsSourceVersion-Windows-build$windowsBuild-x64.exe") (Join-Path $packageRoot 'windows.json') $allowedRoot
-}
-if (-not $CodeOnly -and $WindowsPath) {
-    $windowsVersion = (Get-Item -LiteralPath $WindowsPath).VersionInfo.FileVersion
-    if ($windowsVersion -ne "$windowsSourceVersion.$windowsBuild") { throw "Windows 安装包构建版本不符，预期 $windowsSourceVersion.$windowsBuild，实际 $windowsVersion，请重新构建。" }
-}
 if ($CheckOnly) { Write-Host '检查通过：源码目标公开、安装包目标私有；未提交、未推送。'; return }
 if (-not $CodeOnly) {
     Invoke-RepoGit $packageRoot @('pull', '--ff-only', 'origin', 'main') | Out-Host
@@ -119,30 +108,19 @@ if (-not $CodeOnly -and $ApkPath) {
         if ($LASTEXITCODE -ne 0) { throw '安装包清单生成失败，未推送。' }
     }
 }
-if (-not $CodeOnly -and $WindowsPath) {
-    $windowsManifest = Join-Path $packageRoot 'windows.json'
-    $windowsLatest = if (Test-Path $windowsManifest) { Get-Content $windowsManifest -Raw -Encoding UTF8 | ConvertFrom-Json } else { $null }
-    if ($windowsLatest -and $windowsLatest.versionCode -eq $windowsBuild) {
-        if ($windowsLatest.sha256 -ne (Get-FileHash -LiteralPath $WindowsPath -Algorithm SHA256).Hash.ToLowerInvariant()) { throw '同一 Windows 构建号的安装包内容不同，请递增 client-build.json。' }
-    } else {
-        & node (Join-Path $PSScriptRoot 'publish-app.mjs') $WindowsPath $packageRoot $windowsBuild $windowsSourceVersion $Notes windows private
-        if ($LASTEXITCODE -ne 0) { throw 'Windows 发布清单生成失败，未推送。' }
-    }
-}
 if (-not $CodeOnly) {
-    # Older private clones ignored every file except APKs; enable both platforms before staging.
     $privateIgnore = Join-Path $packageRoot '.gitignore'
     $ignoreText = if (Test-Path -LiteralPath $privateIgnore) { [IO.File]::ReadAllText($privateIgnore) } else { '' }
-    if (-not $ignoreText.Contains('!windows.json') -or -not $ignoreText.Contains('!OurDays-*.exe.part*') -or -not $ignoreText.Contains('!harmony.json')) {
-        [IO.File]::AppendAllText($privateIgnore, "`n# Android, Windows and Harmony release files`n!latest.json`n!windows.json`n!harmony.json`n!OurDays-*.apk`n!OurDays-*.exe`n!OurDays-*.exe.part*`n!OurDays-*.hap`n", (New-Object System.Text.UTF8Encoding($false)))
+    if (-not $ignoreText.Contains('!harmony.json') -or -not $ignoreText.Contains('!OurDays-*.hap')) {
+        [IO.File]::AppendAllText($privateIgnore, "`n# Android and Harmony release files`n!latest.json`n!harmony.json`n!OurDays-*.apk`n!OurDays-*.hap`n", (New-Object System.Text.UTF8Encoding($false)))
     }
-    Invoke-RepoGit $packageRoot @('add', '-A') | Out-Null
-    $privateFiles = @(Invoke-RepoGit $packageRoot @('ls-files'))
-    if ($privateFiles | Where-Object { $_ -notmatch '^(latest\.json|windows\.json|harmony\.json|README\.md|\.gitignore|OurDays-[A-Za-z0-9._-]+\.(apk|exe|hap)(\.part\d{3})?)$' }) { throw '私有包仓库含非发布文件，停止推送。未执行推送。' }
+    Invoke-RepoGit $packageRoot @('add', '-A', '--', '.', ':(exclude)windows.json', ':(exclude)*.exe', ':(exclude)*.exe.part*') | Out-Null
+    $privateFiles = @(Invoke-RepoGit $packageRoot @('diff', '--cached', '--no-renames', '--name-only'))
+    if ($privateFiles | Where-Object { $_ -notmatch '^(latest\.json|harmony\.json|README\.md|\.gitignore|OurDays-[A-Za-z0-9._-]+\.(apk|hap))$' }) { throw '私有包仓库含非发布文件，停止推送。未执行推送。' }
 }
 Invoke-RepoGit $sourceRoot @('add', '-A') | Out-Null
 $tracked = @(Invoke-RepoGit $sourceRoot @('ls-files'))
-$unsafe = $tracked | Where-Object { $_ -match '(?i)(\.(apk|aab|exe|hap|hsp|app|cer|p7b|ipa|p12|p8|mobileprovision|jks|keystore|sqlite|sqlite-wal|sqlite-shm|pem|key)$|(^|/)\.env($|\.)|(^|/)(data|local-preview-data|node_modules)/|(^|/)\.database-key$)' -and $_ -ne '.env.example' }
+$unsafe = $tracked | Where-Object { $_ -match '(?i)(\.(apk|aab|exe|exe\.part\d+|hap|hsp|app|cer|p7b|ipa|p12|p8|mobileprovision|jks|keystore|sqlite|sqlite-wal|sqlite-shm|pem|key)$|(^|/)\.env($|\.)|(^|/)(data|local-preview-data|node_modules)/|(^|/)\.database-key$)' -and $_ -ne '.env.example' }
 if ($unsafe) { throw ('公开仓库检测到禁止上传的文件，未提交或推送：' + ($unsafe -join ', ')) }
 CommitAndPush $sourceRoot $Message
 if (-not $CodeOnly) {

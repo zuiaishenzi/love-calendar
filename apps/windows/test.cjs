@@ -8,7 +8,7 @@ test('远程网页隔离、导航和麦克风权限限制',async()=>{
   const session={setPermissionCheckHandler:fn=>checkPermission=fn,setPermissionRequestHandler:fn=>requestPermission=fn};
   const contents={session,on:(name,fn)=>handlers[name]=fn,setWindowOpenHandler:fn=>openWindow=fn,getURL:()=> 'https://love.11215739.xyz:11961/'};
   class Window {constructor(options){windowOptions=options;this.webContents=contents;}loadURL(url){calls.push(url);}loadFile(file){calls.push(file);}}
-  const electron={app:{requestSingleInstanceLock:()=>true,on:()=>{},whenReady:()=>Promise.resolve(),quit:()=>{}},BrowserWindow:Window,Menu:{buildFromTemplate:value=>value,setApplicationMenu:()=>{}},shell:{openExternal:url=>calls.push(url)},dialog:{showMessageBox:async()=>({response:0})}};
+  const electron={app:{requestSingleInstanceLock:()=>true,on:()=>{},whenReady:()=>Promise.resolve(),quit:()=>{}},BrowserWindow:Window,Menu:{buildFromTemplate:value=>{assert.ok(!value[0].submenu.some(item=>item.label==='检查更新'));return value;},setApplicationMenu:()=>{}},shell:{openExternal:url=>calls.push(url)},dialog:{showMessageBox:async()=>({response:0})}};
   vm.runInNewContext(fs.readFileSync(__dirname+'/main.cjs','utf8'),{require:name=>name==='electron'?electron:name==='./config.json'?require('./config.json'):require(name),URL,__dirname});
   await Promise.resolve();
   assert.equal(windowOptions.webPreferences.nodeIntegration,false);
@@ -24,13 +24,4 @@ test('远程网页隔离、导航和麦克风权限限制',async()=>{
   await requestPermission(null,'media',value=>granted=value,{requestingUrl:'https://example.com',mediaTypes:['audio']});assert.equal(granted,false);
   await requestPermission(null,'media',value=>granted=value,{requestingUrl:'https://love.11215739.xyz:11961/',mediaTypes:['video','audio']});assert.equal(granted,false);
   handlers['did-fail-load'](null,-105,'','',true);assert.ok(calls.some(value=>value.endsWith('offline.html')));
-});
-
-
-test('Windows应用内更新校验地址与哈希，下载后由用户决定安装',async()=>{
- const crypto=require('node:crypto'),os=require('node:os'),path=require('node:path'),directory=fs.mkdtempSync(path.join(os.tmpdir(),'love-windows-update-')),factory=require('./updater.cjs'),base='https://love.11215739.xyz:11961/',bytes=Buffer.from('MZfake-installer'),info={available:true,packageId:'xyz.ourdays.desktop',versionCode:10804,versionName:'1.8.0',filename:'OurDays-test.exe',sha256:crypto.createHash('sha256').update(bytes).digest('hex'),size:bytes.length,notes:'更新',downloadUrl:'/api/app/download/OurDays-test.exe'},messages=[];let calls=0;
- try{for(const patch of [{downloadUrl:'https://evil.test/api/app/download/OurDays-test.exe'},{downloadUrl:'/api/app/download/../secret.exe'},{size:201*1024*1024},{sha256:'bad'},{packageId:'wrong'}])assert.throws(()=>factory.validate({...info,...patch},base));
-  const updater=factory({app:{getPath:()=>directory,quit:()=>assert.fail('用户未选择安装')},window:{},dialog:{async showMessageBox(_win,options){messages.push(options);return {response:options.buttons?.[0]==='下载更新'?0:1};}},session:{async fetch(url,options){assert.equal(options.redirect,'error');calls++;if(url.includes('/update?'))return {ok:true,json:async()=>info};return {ok:true,body:(async function*(){yield bytes;})()};}},serverUrl:base,build:10803});await updater.check();assert.equal(calls,2);assert.deepEqual(fs.readFileSync(path.join(directory,'updates',info.filename)),bytes);assert.ok(messages.some(m=>m.title==='更新已准备好'));
-  info.sha256='0'.repeat(64);await updater.check();assert.ok(messages.at(-1).message.includes('校验失败'));assert.equal(fs.readdirSync(path.join(directory,'updates')).length,1);
- }finally{fs.rmSync(directory,{recursive:true,force:true});}
 });

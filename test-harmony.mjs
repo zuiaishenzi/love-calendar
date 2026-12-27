@@ -160,7 +160,7 @@ test('鸿蒙 HAP 清单与 Android 隔离，发布、导入和下载保留哈希
   server=createServer((req,res)=>{try{route(req,res,new URL(req.url,'http://localhost'));}catch(error){res.writeHead(error.status||500);res.end();}});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
   assert.deepEqual(await (await fetch(origin+'/api/app/update')).json(),{available:false});
-  assert.deepEqual(await (await fetch(origin+'/api/app/update?platform=windows')).json(),{available:false});
+  assert.equal((await fetch(origin+'/api/app/update?platform=windows')).status,400);
   const update=await (await fetch(origin+'/api/app/update?platform=harmony')).json();assert.equal(update.packageId,'xyz.ourdays.suisuitongye');
   const response=await fetch(origin+update.downloadUrl);assert.equal(response.headers.get('content-type'),'application/octet-stream');
   assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'),info.sha256);

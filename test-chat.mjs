@@ -243,22 +243,24 @@ test('通知首次仅建立游标，新消息与回忆分渠道，提醒按北�
 
 test('旧通知接口需要登录且客户端版本更新入口保留',async()=>{
  const dir=mkdtempSync(path.join(os.tmpdir(),'love-notification-http-')),app=createApplication({dataDir:dir,mailer:{ready:false}});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+app.server.address().port;
- try{assert.equal((await fetch(origin+'/api/notifications')).status,401);const script=await fetch(origin+'/notifications.js');assert.equal(script.status,200);const content=await script.text();assert.ok(content.includes('android-update-entry'));assert.ok(!content.includes('notifications-entry'));}finally{await new Promise(r=>app.server.close(r));app.db.close();rmSync(dir,{recursive:true,force:true});}
+ try{assert.equal((await fetch(origin+'/api/notifications')).status,401);const script=await fetch(origin+'/settings.js');assert.equal(script.status,200);const content=await script.text();assert.ok(content.includes('android-update-entry'));assert.ok(!content.includes('notifications-entry'));}finally{await new Promise(r=>app.server.close(r));app.db.close();rmSync(dir,{recursive:true,force:true});}
 });
 
 
-test('Windows私库安装包分片、服务器合并和独立更新接口',async()=>{
- const fs=await import('node:fs'),{spawnSync}=await import('node:child_process'),dir=mkdtempSync(path.join(os.tmpdir(),'love-windows-publish-')),source=path.join(dir,'source'),target=path.join(dir,'target'),installer=path.join(dir,'setup.exe');let app;
+test('服务器忽略旧 Windows 清单，拒绝发布和下载 EXE',async()=>{
+ const fs=await import('node:fs'),{spawnSync}=await import('node:child_process'),dir=mkdtempSync(path.join(os.tmpdir(),'love-retired-')),source=path.join(dir,'source'),target=path.join(dir,'target');
  try{
-  fs.mkdirSync(source);const apk=Buffer.from([0x50,0x4b,3,4,1]);fs.writeFileSync(path.join(dir,'app.apk'),apk);
-  let result=spawnSync(process.execPath,['scripts/publish-app.mjs',path.join(dir,'app.apk'),source,'10802','1.8.0','说明'],{encoding:'utf8'});assert.equal(result.status,0,result.stderr);
-  const bytes=Buffer.alloc(90*1024*1024+100);bytes.write('MZ');fs.writeFileSync(installer,bytes);result=spawnSync(process.execPath,['scripts/publish-app.mjs',installer,source,'10803','1.8.0','桌面更新','windows','private'],{encoding:'utf8'});assert.equal(result.status,0,result.stderr);const info=JSON.parse(fs.readFileSync(path.join(source,'windows.json'),'utf8'));assert.equal(info.parts.length,2);assert.equal(fs.existsSync(path.join(source,info.filename)),false);
-  result=spawnSync(process.execPath,['scripts/import-app-release.mjs',source,target],{encoding:'utf8'});assert.equal(result.status,0,result.stderr);assert.equal(createHash('sha256').update(fs.readFileSync(path.join(target,info.filename))).digest('hex'),info.sha256);assert.ok(fs.existsSync(path.join(target,'latest.json')));
-  app=createApplication({dataDir:path.join(dir,'db'),appUpdateDir:target,mailer:{ready:false}});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+app.server.address().port;
-  // appUpdateDir is resolved from the environment in production; exercise the route directly.
-  const {appUpdates}=await import('./app-updates.mjs');let output='',headers;const response={writeHead(_status,value){headers=value;},end(value){if(value)output=String(value);}};appUpdates(target)({method:'GET'},response,new URL(origin+'/api/app/update?platform=windows'));assert.equal(JSON.parse(output).packageId,'xyz.ourdays.desktop');appUpdates(target)({method:'HEAD'},response,new URL(origin+'/api/app/download/'+info.filename));assert.equal(headers['Content-Length'],bytes.length);
-  fs.writeFileSync(path.join(source,info.parts[1].filename),Buffer.from('broken'));result=spawnSync(process.execPath,['scripts/import-app-release.mjs',source,target],{encoding:'utf8'});assert.notEqual(result.status,0);
- }finally{if(app){await new Promise(r=>app.server.close(r));app.db.close();}rmSync(dir,{recursive:true,force:true});}
+  fs.mkdirSync(source);const installer=path.join(source,'OurDays-old.exe');fs.writeFileSync(installer,'MZfake');
+  const run=(script,...args)=>spawnSync(process.execPath,['scripts/'+script+'.mjs',...args],{encoding:'utf8'});
+  assert.notEqual(run('publish-app',installer,source,'10803','1.8.0','说明','windows').status,0);
+  fs.writeFileSync(path.join(source,'windows.json'),'{}');
+  const apk=path.join(dir,'app.apk');fs.writeFileSync(apk,Buffer.from([0x50,0x4b,3,4,1]));
+  assert.equal(run('publish-app',apk,source,'10802','1.8.0','说明').status,0);
+  assert.equal(run('import-app-release',source,target).status,0);
+  assert.ok(fs.existsSync(path.join(target,'latest.json')));assert.ok(!fs.existsSync(path.join(target,'windows.json')));
+  const {appUpdates}=await import('./app-updates.mjs'),route=appUpdates(source);
+  for(const method of ['GET','HEAD'])assert.throws(()=>route({method},{},new URL('https://example.org/api/app/download/OurDays-old.exe')),{status:404});
+ }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
 

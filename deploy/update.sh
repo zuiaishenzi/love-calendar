@@ -136,7 +136,12 @@ refresh_scripts(){
     mv -f -- "$incoming" "$base/bin/$name"
   done
 }
-sync_apps(){ refresh_scripts; if [[ -f "$base/app-repository" && -f "$base/bin/sync-app-updates.sh" ]]; then if ! bash "$base/bin/sync-app-updates.sh"; then echo "APK sync failed; website and previously published APK remain available."; fi; fi; }
+sync_apps(){
+  refresh_scripts
+  if ! bash "$base/bin/sync-app-updates.sh"; then
+    echo "Installer maintenance failed; check the cleanup and mobile sync logs." >&2
+  fi
+}
 if [[ "$revision" == "$old" ]]; then sync_apps; exit 0; fi
 if [[ "${1:-}" != '--retry' && -f "$base/failed" && "$(cat "$base/failed")" == "$revision" ]]; then
   echo "Revision $revision failed previously. Fix GitHub or run update.sh --retry."

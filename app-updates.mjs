@@ -12,8 +12,9 @@ export function appUpdates(directory){
  }
  return function route(req,res,url){
   if(!['GET','HEAD'].includes(req.method))throw fail(405,'请求方法不支持');
-  const platform=url.searchParams.get('platform');if(platform&& !['android','windows','harmony'].includes(platform))throw fail(400,'平台无效');
-  const selected=url.pathname==='/api/app/update'?(platform||'android'):url.pathname.endsWith('.exe')?'windows':url.pathname.endsWith('.hap')?'harmony':'android',info=latest(selected);
+  const platform=url.searchParams.get('platform');if(platform&& !['android','harmony'].includes(platform))throw fail(400,'平台无效');
+  if(url.pathname!=='/api/app/update'&&!/\.(apk|hap)$/.test(url.pathname))throw fail(404,'安装包不存在');
+  const selected=url.pathname==='/api/app/update'?(platform||'android'):url.pathname.endsWith('.hap')?'harmony':'android',info=latest(selected);
   if(url.pathname==='/api/app/update'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(req.method==='HEAD'?undefined:JSON.stringify(info?{available:true,...info}:{available:false}));return;}
   if(!info||url.pathname!=='/api/app/download/'+info.filename)throw fail(404,'安装包不存在');
   res.writeHead(200,{'Content-Type':selected==='android'?'application/vnd.android.package-archive':'application/octet-stream','Content-Length':info.size,'Content-Disposition':`attachment; filename="${info.filename}"`,'Cache-Control':'no-store'});

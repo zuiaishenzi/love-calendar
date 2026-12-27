@@ -12,9 +12,10 @@
   document.documentElement.classList.toggle('reading-subpage',!!active);
   for(const {dialog} of pages())dialog.inert=dialog!==active;
  }
- window.backSubpage=()=>{
+ window.backSubpage=(includeMemoir=true)=>{
   const page=pages().at(-1)?.dialog;
-  if(!page||document.querySelector('dialog[open]'))return false;
+  if(document.querySelector('dialog[open]'))return false;
+  if(!page)return includeMemoir&&typeof memoirReader!=='undefined'&&memoirReader.back();
   page.close();return true;
  };
  window.closeSubpages=()=>{

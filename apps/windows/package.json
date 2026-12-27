@@ -25,7 +25,6 @@
       "config.json",
       "offline.html",
       "icon.png",
-      "updater.cjs",
       "client-build.json"
     ],
     "artifactName": "OurDays-${version}-Windows-build10804-${arch}.${ext}",

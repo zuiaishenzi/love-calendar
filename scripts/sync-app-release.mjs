@@ -67,7 +67,7 @@ export async function syncAppReleases({repo,branch='main',cache,target,token,fet
  const reference=await client.json(base+'/git/ref/heads/'+encodeURIComponent(branch));const revision=reference.object?.sha;
  if(!/^[a-f0-9]{40}$/.test(revision||'')||reference.object?.type!=='commit')throw Error('私库提交信息无效');
  const content=name=>base+'/contents/'+encodeURIComponent(name)+'?ref='+revision;
- log('正在检查 Android / Windows / HarmonyOS 最新安装包清单…');
+ log('正在检查 Android / HarmonyOS 最新安装包清单…');
  const manifests=await Promise.all(releasePlatforms.map(async([manifest,platform])=>({manifest,platform,info:await client.json(content(manifest),true,true)})));
  let failures=0,found=0;
  for(const {manifest,platform,info} of manifests){
@@ -83,10 +83,8 @@ export async function syncAppReleases({repo,branch='main',cache,target,token,fet
    }
    const stage=mkdtempSync(path.join(cache,'release-'+platform+'-'));
    try{
-    for(const file of info.parts||[info]){
-     const signedUrl=async()=>{const metadata=await client.json(content(file.filename),'object');if(metadata.type!=='file'||metadata.path!==file.filename||metadata.size!==file.size||typeof metadata.download_url!=='string')throw Error('下载文件信息不符');return metadata.download_url;};
-     const cached=await downloadReleaseFile(client,signedUrl,file,cache,{attempts,log,fallbackUrl:content(file.filename)});copyFileSync(cached,path.join(stage,file.filename));
-    }
+    const signedUrl=async()=>{const metadata=await client.json(content(info.filename),'object');if(metadata.type!=='file'||metadata.path!==info.filename||metadata.size!==info.size||typeof metadata.download_url!=='string')throw Error('下载文件信息不符');return metadata.download_url;};
+    const cached=await downloadReleaseFile(client,signedUrl,info,cache,{attempts,log,fallbackUrl:content(info.filename)});copyFileSync(cached,path.join(stage,info.filename));
     writeFileSync(path.join(stage,manifest),JSON.stringify(info));
     const result=spawnSync(process.execPath,[fileURLToPath(new URL('./import-app-release.mjs',import.meta.url)),stage,target],{encoding:'utf8'});
     if(result.status!==0)throw Error('安装包发布失败，旧包仍然保留');

@@ -263,7 +263,6 @@ const server=http.createServer(async(req,res)=>{
     files['/client-downloads.js']=['client-downloads.js','text/javascript; charset=utf-8'];
     files['/memos.js']=['memos.js','text/javascript; charset=utf-8'];
     files['/chat.js']=['chat.js','text/javascript; charset=utf-8'];
-    files['/notifications.js']=['notifications.js','text/javascript; charset=utf-8'];
     files['/calendar-ui.js']=['calendar-ui.js','text/javascript; charset=utf-8'];
     files['/calendar-ui.css']=['calendar-ui.css','text/css; charset=utf-8'];
     files['/chat-microphone.svg']=['chat-microphone.svg','image/svg+xml'];

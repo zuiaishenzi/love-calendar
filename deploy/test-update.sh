@@ -101,4 +101,26 @@ if run restore_failure; then exit 1; fi
 [[ $(cat "$work/shared/data/calendar.sqlite") == changed ]]
 if run blocked; then exit 1; fi
 [[ ! -s "$work/log" ]]
+
+# Desktop cleanup must work offline and never delete mobile or unrelated files.
+sed -e 's|^base=/opt/love-calendar$|base="$work"|' -e '/^\[\[ \$EUID /d' sync-app-updates.sh > "$work/sync"
+grep -q '^base="\$work"$' "$work/sync"
+updates="$work/shared/data/app-updates"
+cache="$work/shared/app-download-cache"
+stage="$cache/release-windows-ABC123"
+mkdir -p "$updates" "$stage"
+installer=OurDays-1.8.0-10804-dab7686d8d71.exe
+dd if=/dev/zero of="$updates/$installer" bs=1M count=90 status=none
+first=$(sha256sum "$updates/$installer")
+printf 'last piece' >> "$updates/$installer"
+last=$(printf 'last piece' | sha256sum)
+touch "$updates/windows.json" "$stage/$installer.part001" "$cache/${first%% *}.complete" "$cache/${last%% *}.partial"
+touch "$updates/other.exe" "$updates/latest.json" "$updates/harmony.json" "$cache/other.complete"
+touch "$updates/OurDays-test.apk" "$updates/OurDays-test.hap"
+bash "$work/sync"
+bash "$work/sync"
+[[ ! -e "$updates/$installer" && ! -e "$updates/windows.json" && ! -e $stage ]]
+[[ ! -e "$cache/${first%% *}.complete" && ! -e "$cache/${last%% *}.partial" ]]
+[[ -e "$updates/other.exe" && -e "$updates/latest.json" && -e "$updates/harmony.json" && -e "$cache/other.complete" ]]
+[[ -e "$updates/OurDays-test.apk" && -e "$updates/OurDays-test.hap" ]]
 echo 'Update protection tests passed.'

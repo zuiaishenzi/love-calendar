@@ -6,7 +6,12 @@ const memoirReader=(()=>{
  const summary=el('p',undefined,'memoir-count'),pullHint=el('div',undefined,'memoir-pull');
  summary.hidden=pullHint.hidden=true;
  next.after(summary);reader.after(pullHint);
- let active=null,pull=null;
+ const continuousButton=/OurDays(?:Android|Harmony|Windows)\//.test(navigator.userAgent)?null:el('button','‹ 返回连续浏览');
+ if(continuousButton){
+  continuousButton.id='timeline-continuous';continuousButton.hidden=true;
+  continuousButton.onclick=back;$('#timeline-find').before(continuousButton);
+ }
+ let active=null,pull=null,returnPoint=null;
  let index=[],months=[],start=0,end=0,query='',busy=false,last=0,drag=null,hideTimer,scrollTime=0,saveTimer;
  const key=()=>'ourdays.memoir.'+currentUser.id;
  const valid=v=>v===timelineVersion&&view==='timeline';
@@ -22,7 +27,7 @@ const memoirReader=(()=>{
   }
  }
  function save(){
-  if(query||!currentUser||view!=='timeline'||!reader.clientHeight)return;
+  if(returnPoint||query||!currentUser||view!=='timeline'||!reader.clientHeight)return;
   const anchor=position();
   if(anchor)try{localStorage.setItem(key(),JSON.stringify(anchor));}catch{}
  }
@@ -77,14 +82,14 @@ const memoirReader=(()=>{
  function controls(){
   before.textContent='更早的回忆';next.textContent='继续阅读';
   before.hidden=!active||start<=active.first;next.hidden=!active||end>=active.first+active.count;
-  summary.hidden=!active||!next.hidden;
-  if(active)summary.textContent='♡ 本月共 '+active.count+(query?' 段相关回忆':' 段回忆');
+  summary.hidden=!active?.name||!next.hidden;
+  if(active?.name)summary.textContent='♡ 本月共 '+active.count+(query?' 段相关回忆':' 段回忆');
   directory.disabled=!months.length;thumb.setAttribute('aria-valuemax',Math.max(0,months.length-1));
  }
  async function page(direction,target=0,offset=0,atEnd=false){
   if(busy||view!=='timeline')return;
   const v=timelineVersion,reset=direction===0;
-  const part=reset?months[index[target]?.month]:active;
+  const part=reset?(returnPoint?months[index[target]?.month]:{first:0,count:index.length}):active;
   if(!part)return;
   const limit=part.first+part.count;
   const from=reset?Math.max(part.first,Math.min(target-3,limit-batch)):direction<0?Math.max(part.first,start-batch):end;
@@ -93,7 +98,7 @@ const memoirReader=(()=>{
   busy=true;retry.hidden=true;reader.setAttribute('aria-busy','true');
   try{
    const ids=index.slice(from,to).map(r=>r.id);
-   const rows=await api('/api/timeline?ids='+ids.join(',')+'&month='+part.name);
+   const rows=await api('/api/timeline?ids='+ids.join(',')+(part.name?'&month='+part.name:''));
    if(!valid(v))return;
    const anchor=reset?{id:index[target].id,offset}:position();
    if(!reset&&end-start+to-from>batch*4&&anchor){
@@ -148,13 +153,33 @@ const memoirReader=(()=>{
     row.month=months.length-1;months.at(-1).count++;
    });
    busy=false;start=end=0;active=null;
-   if(!rows.length){list.replaceChildren();feedback.textContent='';controls();empty();return;}
+   if(!rows.length){resetMonth();list.replaceChildren();feedback.textContent='';controls();empty();return;}
    const target=rows.findIndex(r=>r.id===anchor?.id);
    await page(0,Math.max(0,target),target<0?0:anchor.offset);
   }catch{if(valid(v)){busy=false;failure(load);}}
  }
+ function enterMonth(){
+  if(returnPoint)return;
+  save();
+  returnPoint=position()||{id:index[0].id,offset:0};
+  if(continuousButton)continuousButton.hidden=false;
+ }
+ function resetMonth(){
+  returnPoint=null;
+  if(continuousButton)continuousButton.hidden=true;
+ }
+ function back(){
+  if(view!=='timeline'||!returnPoint)return false;
+  const {id,offset}=returnPoint;
+  resetMonth();
+  ++timelineVersion;busy=false;hideSlider();immersive(false);
+  const target=index.findIndex(row=>row.id===id);
+  page(0,Math.max(0,target),target<0?0:offset);
+  return true;
+ }
  function jump(i,atEnd=false){
   if(!months[i])return;
+  enterMonth();
   ++timelineVersion;busy=false;immersive(false);hideSlider();
   const {first,count}=months[i];
   return page(0,atEnd?first+count-1:first,0,atEnd);
@@ -167,7 +192,8 @@ const memoirReader=(()=>{
  directory.onclick=()=>{
   const box=$('#timeline-months');box.replaceChildren();
   $('#timeline-summary').textContent=(query?'搜索结果 · ':'')+index.length+' 段回忆 · '+new Set(index.map(r=>r.day)).size+' 个日子';
-  const current=active?.name;
+  const visible=position();
+  const current=active?.name||index.find(row=>row.id===visible?.id)?.day.slice(0,7);
   let year,grid;
   for(let i=months.length-1;i>=0;i--){
    const {name,count}=months[i];
@@ -185,7 +211,7 @@ const memoirReader=(()=>{
  }
  function search(value){
   if(!query)save();
-  hideSlider();
+  hideSlider();resetMonth();
   query=value;list.replaceChildren();summary.hidden=before.hidden=next.hidden=true;reader.scrollTop=0;load();
  }
  function cancelSearch(){input.value='';searchMode(false);if(query)search('');}
@@ -257,6 +283,7 @@ const memoirReader=(()=>{
   },260);
  };
  function followMonth(state,i,immediate=false){
+  enterMonth();
   clearTimeout(state.pending);state.pending=null;
   // Invalidate a previous fetch before using a cached card or queuing a new fetch.
   ++timelineVersion;busy=false;retry.hidden=true;reader.setAttribute('aria-busy','false');
@@ -264,7 +291,7 @@ const memoirReader=(()=>{
   const target=origin?index.findIndex(row=>row.id===origin.id):months[i].first;
   const anchor=origin||{id:index[target].id,offset:0};
   const card=list.querySelector('[data-memory="'+anchor.id+'"]');
-  if(card){align(anchor,true);return;}
+  if(card&&active?.name){align(anchor,true);return;}
   const loadTarget=()=>{
    state.pending=null;
    page(0,target,anchor.offset);
@@ -309,7 +336,7 @@ const memoirReader=(()=>{
  }
  reader.addEventListener('touchstart',e=>{
   cancelPull();
-  if(e.touches.length!==1||busy||drag||!active||!retry.hidden||
+  if(e.touches.length!==1||busy||drag||!active?.name||!returnPoint||!retry.hidden||
      e.target.closest('.memoir-heading,details,input,textarea,audio,video,#memoir>button'))return;
   const {clientX:x,clientY:y}=e.touches[0];
   pull={x,y,edgeTop:atBoundary(-1),edgeBottom:atBoundary(1),distance:0};
@@ -374,8 +401,8 @@ const memoirReader=(()=>{
   index=[];months=[];start=end=last=0;busy=false;query='';input.value='';searchMode(false);
   if(sheet.open)sheet.close();
   $('#timeline-months').replaceChildren();$('#timeline-summary').textContent='';list.replaceChildren();
-  active=null;summary.hidden=true;
+  active=null;summary.hidden=true;resetMonth();
   before.hidden=next.hidden=true;reader.scrollTop=0;
  }
- return {load,leave};
+ return {load,leave,back};
 })();

@@ -6,6 +6,11 @@
 .memoir-heading button,#timeline-sheet .dialog-heading button,#memoir>button{display:flex;align-items:center;justify-content:center;gap:5px;padding:8px;border:0;background:transparent;color:var(--wine);font-size:14px;min-height:40px}
 .memoir-heading svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .memoir-heading:has(form:not([hidden]))>:is(h2,button){display:none}
+#timeline-continuous{white-space:nowrap;color:var(--wine)}
+@media(max-width:400px){
+ .memoir-heading:has(#timeline-continuous:not([hidden])) h2{display:none}
+ #timeline-continuous{margin-right:auto}
+}
 #timeline-search{display:flex;align-items:center;width:100%;gap:4px}
 #timeline-search input{flex:1;min-width:0;margin:0;border-radius:18px;padding:8px 12px;font-size:16px}
 #timeline-feedback,#timeline-summary{font-size:13px;color:#946c7e;margin:10px 0}

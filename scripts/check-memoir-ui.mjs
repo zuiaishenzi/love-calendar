@@ -232,6 +232,27 @@ async function checkNavigation(page,platform,out){
  await page.evaluate(()=>openMemoryReplies({id:1,title:'沿着海岸去散步'}));await check('memory-reply-dialog');await back();
  await go('timeline');await page.waitForSelector('.timeline-card');
  assert.equal(await page.locator('.timeline-card summary').first().evaluate(e=>getComputedStyle(e).webkitTapHighlightColor),'rgba(0, 0, 0, 0)');
+ const continuous=()=>page.waitForFunction(()=>new Set([...document.querySelectorAll('.timeline-card')].map(c=>c.dataset.day.slice(0,7))).size>1);
+ await continuous();
+ const resume=async()=>{
+  if(mobile){
+   assert.equal(await page.locator('#timeline-continuous').count(),0);
+   await back();
+  }else await page.click('#timeline-continuous');
+  await continuous();
+  assert.equal(await page.isVisible('#timeline-continuous'),false);
+ };
+ await page.locator('#memoir').evaluate(r=>r.scrollTop=110);
+ await wait(250);
+ await page.click('#timeline-directory');await page.locator('#timeline-months button').first().click();
+ await page.waitForFunction(()=>document.querySelectorAll('.timeline-card').length===1);
+ await page.click('#timeline-directory');
+ await page.keyboard.press('Escape');await wait(250);
+ assert.equal(await page.isVisible('#timeline-sheet'),false);
+ assert.equal(await page.locator('.timeline-card').count(),1);
+ await resume();
+ assert.ok(Math.abs(await page.locator('#memoir').evaluate(r=>r.scrollTop)-110)<2);
+ await page.locator('#memoir').evaluate(r=>r.scrollTop=0);await wait(300);
  {
   const slider=page.locator('#timeline-slider [role=slider]');
   const box=await slider.boundingBox();
@@ -300,6 +321,8 @@ async function checkNavigation(page,platform,out){
    await swipe(-120,'2026-06');
    assert.equal(await page.locator('#memoir').evaluate(r=>r.scrollTop),0);
   }
+  await resume();
+  assert.equal(await page.evaluate(()=>window.backSubpage()),false);
  }
  console.log(platform,'navigation OK');
 }
