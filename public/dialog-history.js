@@ -24,6 +24,21 @@
  };
  // Keep the underlying view mounted so edits, search results and scroll positions survive Back.
  for(const page of document.querySelectorAll('section[data-subpage]')){
+  let scroller=page;
+  // Android WebView can paint its own thumb on a scrolling full-screen page.
+  // Keep the header outside the scroll panel. Stickers and books own their panels.
+  if(navigator.userAgent.includes('OurDaysAndroid/')&&!navigator.userAgent.includes('OurDaysHarmony/')&&!page.matches('#stickers-dialog,.book-modal')){
+   scroller=page.querySelector(':scope > [data-page-scroll]');
+   if(!scroller){
+    const heading=page.querySelector('.dialog-heading');
+    heading.remove();
+    scroller=document.createElement('div');
+    scroller.setAttribute('data-page-scroll','');
+    scroller.append(...page.childNodes);
+    page.append(heading,scroller);
+   }
+   page.classList.add('panel-page');
+  }
   Object.defineProperty(page,'open',{get:()=>page.hasAttribute('open')});
   let origin;
   page.openPage=()=>{
@@ -31,7 +46,7 @@
    origin=document.activeElement;
    page.hidden=false;page.setAttribute('open','');
    stack.push({dialog:page,token:++serial});paintPages();reconcile();
-   page.scrollTop=0;
+   scroller.scrollTop=0;
    page.querySelector('.subpage-back').focus({preventScroll:true});
   };
   page._closeFromHistory=()=>{

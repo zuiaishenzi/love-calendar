@@ -154,7 +154,7 @@ $('#history-toggle').onclick=()=>showHistoryFilters($('#history-options').hidden
 async function searchChatHistory(append=false){
  if(append&&chatHistoryLoading)return;
  const request=++chatHistoryRequest,owner=chatOwner,params=new URLSearchParams(append?chatHistoryQuery:new FormData($('#chat-history-form')));
- if(!append){showHistoryFilters(false);chatHistoryQuery=params.toString();chatHistoryCursor=null;$('#chat-history-results').replaceChildren();}
+ if(!append){showHistoryFilters(false);chatHistoryQuery=params.toString();chatHistoryCursor=null;$('#chat-history-panel').scrollTop=0;$('#chat-history-results').replaceChildren();}
  if(append&&chatHistoryCursor)params.set('before',chatHistoryCursor);
  chatHistoryLoading=true;$('#chat-history-more').disabled=true;$('#chat-history-status').textContent='正在查找…';
  try{const data=await api('/api/chat/history?'+params);if(request!==chatHistoryRequest||owner!==chatOwner||!$('#chat-history-dialog').open)return;

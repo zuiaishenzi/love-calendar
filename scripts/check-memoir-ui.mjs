@@ -41,6 +41,13 @@ try{
   const mobile=platform!=='web';
   const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,userAgent:'Mozilla/5.0 '+(platform==='harmony'?'OurDaysHarmony/10922 ':'')+(mobile?'OurDaysAndroid/10911':'')});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(6500);
+  if(navigation&&platform==='android'){
+   await page.goto(origin);await page.click('#show-register');
+   assert.ok(await page.locator('#login').evaluate(node=>{
+    node.scrollTop=150;
+    return node.scrollTop>0&&window.scrollY===0&&document.scrollingElement.scrollHeight<=innerHeight+1;
+   }));
+  }
   const response=await page.request.post(origin+'/api/login',{data:{name:'alice',password:'only-test-password'},headers:{Origin:origin}});
   assert.equal(response.status(),200);await page.goto(origin);await page.waitForSelector('#app:not([hidden])');
   if(mobile){
@@ -104,6 +111,10 @@ async function checkNavigation(page,platform,out){
  async function check(id){
   await page.waitForSelector(active+'#'+id);await wait(210);
   assert.equal(await page.locator('dialog[open]').count(),0);
+  if(platform==='android'){
+   const outer=page.locator(active);
+   assert.ok(await outer.evaluate(node=>node.scrollHeight<=node.clientHeight+1),id+' outer scroll');
+  }
   const dimensions=await page.locator(active).evaluate(node=>{
    const box=node.getBoundingClientRect();
    return [box.left,box.top,box.width-node.clientWidth,box.height-innerHeight,node.scrollWidth-node.clientWidth];
@@ -153,7 +164,7 @@ async function checkNavigation(page,platform,out){
   await panel.evaluate(node=>node.scrollTop=0);
  }
  await page.click('#memo-originals-open');await check('memo-originals-dialog');
- const originals=page.locator('#memo-originals-dialog');
+ const originals=page.locator(platform==='android'?'#memo-originals-dialog > [data-page-scroll]':'#memo-originals-dialog');
  await originals.evaluate(async node=>{
   for(let i=0;i<9;i++){node.scrollTop+=55;await new Promise(requestAnimationFrame);}
  });
@@ -164,6 +175,7 @@ async function checkNavigation(page,platform,out){
  }
  await capture('originals');
  const pos=await originals.evaluate(e=>e.scrollTop);
+ assert.ok(pos>0);
  assert.equal(await originals.locator('.memo-diary-day h3').count(),1);
  const entries=originals.locator('.memo-diary-entry');
  const visible=await entries.evaluateAll(rows=>rows.findIndex(row=>{
@@ -179,6 +191,20 @@ async function checkNavigation(page,platform,out){
  await check('memo-point-dialog');await back();await page.click('#memo-edit-mode');
  await go('chat');await page.click('#chat-history-open');await check('chat-history-dialog');await capture('history');
  assert.equal(await page.locator('#chat-history-dialog').evaluate(node=>node.offsetWidth),await page.evaluate(()=>innerWidth));
+ if(platform==='android'){
+  const panel=page.locator('#chat-history-panel'),heading=page.locator('.history-dialog-heading');
+  const top=(await heading.boundingBox()).y;
+  await page.mouse.move(160,380);
+  for(let i=0;i<5;i++){await page.mouse.wheel(0,60);await wait(30);}
+  await page.waitForSelector('.page-scrollbar.moving',{timeout:900});
+  assert.equal(await page.locator('.page-scrollbar').count(),1);
+  assert.ok(await panel.evaluate(node=>node.scrollTop>0&&node.parentElement.scrollTop===0&&window.scrollY===0));
+  assert.equal((await heading.boundingBox()).y,top);
+  assert.ok((await page.locator('.page-scrollbar').boundingBox()).x>=await panel.evaluate(node=>node.getBoundingClientRect().right));
+  await capture('history-scroll');
+  await back();await page.click('#chat-history-open');await check('chat-history-dialog');
+  assert.equal(await panel.evaluate(node=>node.scrollTop),0);
+ }
  assert.equal(await page.isVisible('#history-options'),false);
  await page.click('#history-toggle');await page.selectOption('#history-options select','text');
  await page.fill('#chat-history-form input[name=q]','晚');
