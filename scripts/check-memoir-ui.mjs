@@ -139,7 +139,20 @@ async function checkNavigation(page,platform,out){
   assert.equal(file.suggestedFilename(),'岁月拾忆.html');
   assert.ok(readFileSync(await file.path(),'utf8').includes('沿着海岸去散步'));
  }
- await go('memos');await page.click('#memo-originals-open');await check('memo-originals-dialog');
+ await go('memos');
+ if(platform==='android'){
+  const panel=page.locator('#memos-dialog');
+  await panel.evaluate(async node=>{
+   for(let i=0;i<6;i++){node.scrollTop+=30;await new Promise(requestAnimationFrame);}
+  });
+  await page.waitForSelector('.page-scrollbar.moving',{timeout:900});
+  assert.equal(await page.locator('.page-scrollbar').count(),1);
+  assert.equal(await page.evaluate(()=>window.scrollY),0);
+  assert.ok((await page.locator('.page-scrollbar').boundingBox()).x>=(await panel.evaluate(node=>node.getBoundingClientRect().right)));
+  await capture('memo-scroll');
+  await panel.evaluate(node=>node.scrollTop=0);
+ }
+ await page.click('#memo-originals-open');await check('memo-originals-dialog');
  const originals=page.locator('#memo-originals-dialog');
  await originals.evaluate(async node=>{
   for(let i=0;i<9;i++){node.scrollTop+=55;await new Promise(requestAnimationFrame);}

@@ -58,15 +58,23 @@ const origin='https://love.11215739.xyz:11961';
      window.__ourdaysAndroidCalendarViewport.height-=60;window.dispatchEvent(new Event('ourdays-android-viewport'));
     });
     await page.waitForTimeout(100);check(await measure());
-    // Other pages retain normal scrolling; returning to the calendar clears the old outer offset.
+    // Android memos scroll inside the panel, never on the WebView document.
+    await page.evaluate(fs.readFileSync(path.join(root,'public/page-scrollbars.js'),'utf8'));
     await page.evaluate(()=>{
+     document.querySelector('#app').dataset.mainView='memos';
      window.view='memos';document.querySelector('#calendar-view').setAttribute('aria-pressed','false');document.querySelector('.workspace').hidden=true;document.querySelector('#memos-dialog').hidden=false;
      document.querySelector('#memos-list').innerHTML=Array(60).fill('<section class="memo-group"><p>关于我们的小小日常</p></section>').join('');
     });
     await page.waitForTimeout(100);
     if(await page.evaluate(()=>document.documentElement.hasAttribute('data-android-calendar-fit')))throw Error('Calendar lock leaked into memos');
     await page.mouse.move(width/2,height/2);await page.mouse.wheel(0,400);await page.waitForTimeout(100);
-    if(await page.evaluate(()=>scrollY)<20)throw Error('Memo scrolling was blocked');
+    const memo=await page.evaluate(()=>{
+     const panel=document.querySelector('#memos-dialog'),nav=document.querySelector('.view-switch');
+     return {offset:panel.scrollTop,outer:scrollY,overflow:document.scrollingElement.scrollHeight-innerHeight,
+      bottom:panel.getBoundingClientRect().bottom,limit:document.querySelector('#app').classList.contains('nav-bottom')?nav.getBoundingClientRect().top:innerHeight};
+    });
+    if(memo.offset<20||memo.outer||memo.overflow>1||memo.bottom>memo.limit+1)throw Error(JSON.stringify({width,height,bottom,memo}));
+    await page.evaluate(()=>document.querySelector('#app').dataset.mainView='calendar');
     await page.evaluate(()=>{window.view='calendar';document.querySelector('#memos-dialog').hidden=true;document.querySelector('.workspace').hidden=false;document.querySelector('#calendar-view').setAttribute('aria-pressed','true');});
     await page.waitForTimeout(100);check(await measure());
     await page.evaluate(()=>{document.querySelector('#app').hidden=true;document.querySelector('#login').hidden=false;});await page.waitForTimeout(80);
