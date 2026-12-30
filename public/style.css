@@ -31,7 +31,8 @@ label:is(.upload,.avatar-upload) input[type=file]{position:absolute;inset:0;widt
 .conversation{display:flex;flex-direction:column;gap:14px;margin:18px 0}
 .perspective{align-self:flex-start;max-width:90%;min-width:100px;padding:14px 16px;background:#f7f4f1;border:1px solid #eee6e1;border-radius:4px 16px 16px 16px;overflow-wrap:anywhere}
 .perspective.mine{align-self:flex-end;background:#f7eaf0;border-color:#efdae4;border-radius:16px 4px 16px 16px}
-.perspective-name{font-size:12px;color:#947680;letter-spacing:.03em;margin-bottom:8px}
+.perspective-name{font-size:12px;color:#947680;letter-spacing:.03em;margin-bottom:8px;text-align:left}
+.perspective.mine>.perspective-name{text-align:right}
 .perspective .story-text{margin:0;white-space:pre-wrap}
 .perspective-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .perspective-photos img{display:block;width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin:0}
@@ -755,7 +756,11 @@ body[data-calendar-hub-platform="mobile"] #calendar-pull-hint{top:calc(70px + en
 #chat-dialog.main-view #chat-earlier:hover{background:#f8eaf2}
 @media(max-width:760px){#chat-dialog.main-view .chat-composer{margin:0 9px 9px;border-radius:15px}#chat-dialog.main-view .chat-composer #chat-form{padding:8px 9px 6px}#chat-dialog.main-view .chat-composer #chat-form textarea{height:52px;min-height:52px;padding:7px 5px;font-size:14px}#chat-dialog.main-view .chat-composer #chat-send{height:34px;min-height:34px;padding:6px 11px;font-size:12px}#chat-dialog.main-view .chat-composer .chat-tools{padding:0 9px 9px;gap:7px}}
 
-#chat-dialog.main-view .chat-composer .chat-tools :is(#chat-record,#chat-native-record){flex:0 0 auto;width:auto;height:34px;min-height:34px;font-weight:400}
+#chat-dialog.main-view .chat-composer .chat-tools :is(#chat-record,#chat-native-record){display:inline-grid;grid-template-columns:16px 30px;flex:none;width:70px;height:34px;min-height:34px;padding:0;justify-items:center;font-weight:400;font-variant-numeric:tabular-nums}
+#chat-dialog.main-view .chat-composer .chat-tools :is(#chat-record,#chat-native-record).recording{--chat-control-icon:url('/chat-wave.svg');color:var(--wine)}
+@media(max-width:360px){
+ #chat-dialog.main-view .chat-composer .chat-tools :is(#chat-record,#chat-native-record){grid-template-columns:14px 28px;width:58px}
+}
 
 #memos-list.is-editing .memo-entry{cursor:pointer;border-radius:10px;padding:12px 6px;transition:background .15s ease}
 #memos-list.is-editing .memo-entry:hover{background:#fcf3f8}#memos-list.is-editing .memo-entry:focus-visible{outline:2px solid #c894af;outline-offset:2px}

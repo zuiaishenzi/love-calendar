@@ -30,8 +30,12 @@ try{
  if(navigation)for(let i=0;i<36;i++){
   // June 2026 spans two batches. Both Julys fit on one screen.
   const day=(i<12?'2025':'2026')+'-06-'+String((i<12?i:i-12)+1).padStart(2,'0');
-  const id=db.prepare("INSERT INTO memories(day,title,body,author,updated,ledger_id) VALUES(?,'散步日记','',1,1,1)").run(day).lastInsertRowid;
-  db.prepare("INSERT INTO perspectives(memory_id,author,body,updated) VALUES(?,1,'今天一起去看了海。',1)").run(id);
+  const author=i===1?2:1;
+  const id=db.prepare("INSERT INTO memories(day,title,body,author,updated,ledger_id) VALUES(?,'散步日记','',?,1,1)").run(i===1?'2025-06-01':day,author).lastInsertRowid;
+  db.prepare("INSERT INTO perspectives(memory_id,author,body,updated) VALUES(?,?,'今天一起去看了海。',1)").run(id,author);
+  if(i<2)for(const sender of [3-author,author]){
+   db.prepare("INSERT INTO memory_replies(memory_id,author,body,created) VALUES(?,?,'记得那天一起走过的海边。',1)").run(id,sender);
+  }
   if(i>=24)continue;
   db.prepare("INSERT INTO memo_notes(user_id,body,day,title) VALUES(1,'今天的海风很轻。','2026-10-07',?)").run('日记'+i);
   db.prepare("INSERT INTO chat_messages(ledger_id,sender,kind,text,created) VALUES(1,2,'text','晚安',?)").run(Date.now()-i*1000);
@@ -190,7 +194,41 @@ async function checkNavigation(page,platform,out){
  assert.equal(await originals.evaluate(e=>e.scrollTop),pos);
  await back();await page.click('#memo-edit-mode');await page.locator('.memo-entry').first().click();
  await check('memo-point-dialog');await back();await page.click('#memo-edit-mode');
- await go('chat');await page.click('#chat-history-open');await check('chat-history-dialog');await capture('history');
+ await go('chat');
+ // Exercise the real button handlers without recording microphone input or sending audio.
+ const record=page.locator(mobile?'#chat-native-record':'#chat-record');
+ await page.evaluate(native=>{
+  if(native){
+   window.nativeVoiceCommand=action=>window.dispatchEvent(new CustomEvent('native-voice-result',{detail:action==='record'?{recording:true}:{cancelled:true}}));
+  }else{
+   window.microphone=async()=>({getTracks:()=>[]});
+   window.MediaRecorder=class{
+    static isTypeSupported(){return true;}
+    start(){this.state='recording';}
+    stop(){this.state='inactive';}
+   };
+  }
+ },mobile);
+ const idle=await record.boundingBox();
+ if(mobile){
+  await page.mouse.move(idle.x+idle.width/2,idle.y+idle.height/2);
+  await page.mouse.down();
+ }else await record.click();
+ await page.waitForSelector('.chat-tools button.recording');
+ await wait(1100);
+ assert.match(await record.textContent(),/^0[1-9] s$/);
+ for(const seconds of [9,10,100,120]){
+  await record.evaluate((button,t)=>setVoiceLabel(button,t),seconds);
+  assert.deepEqual(await record.boundingBox(),idle,platform+' voice button moved');
+  assert.ok(await record.evaluate(b=>b.scrollWidth<=b.clientWidth&&getComputedStyle(b,'::before').maskImage.includes('chat-wave.svg')));
+ }
+ if(mobile){
+  const cancel=await page.locator('#chat-hold-actions [data-action=cancel]').boundingBox();
+  await page.mouse.move(cancel.x+cancel.width/2,cancel.y+cancel.height/2);
+  await page.mouse.up();
+ }else await page.evaluate(()=>releaseRecording());
+ assert.equal(await record.textContent(),'录音');
+ await page.click('#chat-history-open');await check('chat-history-dialog');await capture('history');
  assert.equal(await page.locator('#chat-history-dialog').evaluate(node=>node.offsetWidth),await page.evaluate(()=>innerWidth));
  if(platform==='android'){
   const panel=page.locator('#chat-history-panel'),heading=page.locator('.history-dialog-heading');
@@ -231,6 +269,22 @@ async function checkNavigation(page,platform,out){
  assert.equal(await date.getAttribute('aria-pressed'),'true');
  await page.evaluate(()=>openMemoryReplies({id:1,title:'沿着海岸去散步'}));await check('memory-reply-dialog');await back();
  await go('timeline');await page.waitForSelector('.timeline-card');
+ const checkNames=async(selector,count)=>{
+  const sides=await page.locator(selector+' .perspective-name').evaluateAll(names=>names.map(name=>{
+   const bubble=name.parentElement,box=bubble.getBoundingClientRect(),row=bubble.parentElement.getBoundingClientRect();
+   const range=document.createRange();range.selectNodeContents(name);
+   const text=range.getBoundingClientRect(),label=name.getBoundingClientRect();
+   const style=getComputedStyle(bubble.parentElement);
+   return [name.textContent,Math.abs(box.right-row.right+parseFloat(style.paddingRight))<2,Math.abs(text.right-label.right)<2,Math.abs(box.left-row.left-parseFloat(style.paddingLeft))<2,Math.abs(text.left-label.left)<2];
+  }));
+  assert.equal(sides.length,count);
+  for(const [name,...edges] of sides)assert.deepEqual(edges,name==='alice'?[true,true,false,false]:[false,false,true,true],platform+' '+selector+' '+name);
+ };
+ const sameDay='.timeline-card[data-day="2025-06-01"]';
+ await checkNames(sameDay,6);
+ await page.locator(sameDay+' .memory-reply-open').first().click();await check('memory-reply-dialog');
+ await checkNames('#memory-reply-list',2);await back();
+ await page.locator('#memoir').evaluate(r=>r.scrollTop=0);await wait(300);
  assert.equal(await page.locator('.timeline-card summary').first().evaluate(e=>getComputedStyle(e).webkitTapHighlightColor),'rgba(0, 0, 0, 0)');
  const continuous=()=>page.waitForFunction(()=>new Set([...document.querySelectorAll('.timeline-card')].map(c=>c.dataset.day.slice(0,7))).size>1);
  await continuous();

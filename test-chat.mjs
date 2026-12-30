@@ -278,9 +278,9 @@ test('未读徽标显示数字、超过99折叠，清零后隐藏且聊天标题
 
 test('录音结束回调尚未执行时清理仍断开回调并释放麦克风',()=>{
  const source=readFileSync(new URL('./public/chat.js',import.meta.url),'utf8');
- const code=source.slice(source.indexOf('function releaseRecording(){'),source.indexOf('function stopChat(){'));
+ const code=source.slice(source.indexOf('function setVoiceLabel('),source.indexOf('if(nativeVoiceBuild>=10804){'))+source.slice(source.indexOf('function releaseRecording(){'),source.indexOf('function stopChat(){'));
  let stopped=0,paused=0;const nodes=new Map();const recorder={state:'inactive',onstop:()=>{throw Error('旧回调不应执行');},ondataavailable:()=>{},onerror:()=>{},stop:()=>{throw Error('已结束不应重复stop');}};
- const context={recordGeneration:3,voiceTimer:1,voiceRecorder:recorder,voiceStream:{getTracks:()=>[{stop:()=>stopped++}]},voiceBlob:{},voiceUrl:null,clearInterval:()=>{},URL:{revokeObjectURL:()=>{}},$:id=>{if(!nodes.has(id))nodes.set(id,{pause:()=>paused++,removeAttribute:()=>{}});return nodes.get(id);}};
+ const context={recordGeneration:3,voiceTimer:1,voiceRecorder:recorder,voiceStream:{getTracks:()=>[{stop:()=>stopped++}]},voiceBlob:{},voiceUrl:null,clearInterval:()=>{},URL:{revokeObjectURL:()=>{}},$:id=>{if(!nodes.has(id))nodes.set(id,{classList:{toggle(){}},pause:()=>paused++,removeAttribute:()=>{}});return nodes.get(id);}};
  runInNewContext(code+';releaseRecording()',context);
  assert.equal(recorder.onstop,null);assert.equal(recorder.ondataavailable,null);assert.equal(recorder.onerror,null);assert.equal(stopped,1);assert.equal(paused,1);assert.equal(context.recordGeneration,4);assert.equal(context.voiceRecorder,null);
 });
@@ -290,10 +290,11 @@ test('原生录音在聊天内显示计时，结束与取消恢复按钮',()=>{
  const source=readFileSync(new URL('./public/chat.js',import.meta.url),'utf8');
  for(const agent of ['OurDaysAndroid/10805','OurDaysHarmony/10801']){
  const handlers={},nodes=new Map();let tick,cleared=0,status='';
- const context={matchMedia:()=>({matches:false}),navigator:{userAgent:agent},$:id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,pause:()=>{}});return nodes.get(id);},window:{location:{},addEventListener:(name,fn)=>handlers[name]=fn},document:{querySelectorAll:()=>[]},chatOwner:1,recordGeneration:0,voiceStarting:false,voiceRecorder:null,currentUser:{},chatSending:false,voiceSeconds:0,releaseRecording:()=>{context.recordGeneration++;},chatStatus:text=>status=text,setInterval:fn=>{tick=fn;return 1;},clearInterval:()=>cleared++,Uint8Array,Blob,atob,URL:{createObjectURL:()=> 'blob:voice'}};
+ const context={matchMedia:()=>({matches:false}),navigator:{userAgent:agent},$:id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,classList:{toggle(){}},pause:()=>{}});return nodes.get(id);},window:{location:{},addEventListener:(name,fn)=>handlers[name]=fn},document:{querySelectorAll:()=>[]},chatOwner:1,recordGeneration:0,voiceStarting:false,voiceRecorder:null,currentUser:{},chatSending:false,voiceSeconds:0,releaseRecording:()=>{context.recordGeneration++;},chatStatus:text=>status=text,setInterval:fn=>{tick=fn;return 1;},clearInterval:()=>cleared++,Uint8Array,Blob,atob,URL:{createObjectURL:()=> 'blob:voice'}};
  runInNewContext(source.slice(source.indexOf('const nativeVoiceBuild=')),context);
  context.$('#chat-dialog').hidden=false;context.$('#chat-native-record').onclick({preventDefault:()=>{}});assert.equal(context.window.location.href,'/app/record-voice');
- handlers['native-voice-result']({detail:{recording:true}});context.$('#chat-native-record').onclick({preventDefault:()=>{}});assert.equal(context.window.location.href,'/app/finish-voice');assert.equal(context.$('#chat-native-cancel').hidden,false);tick();assert.match(context.$('#chat-native-record').textContent,/1秒/);
+ handlers['native-voice-result']({detail:{recording:true}});context.$('#chat-native-record').onclick({preventDefault:()=>{}});assert.equal(context.window.location.href,'/app/finish-voice');assert.equal(context.$('#chat-native-cancel').hidden,false);const record=context.$('#chat-native-record');assert.equal(record.textContent,'00 s');
+ for(const [seconds,label] of [[1,'01 s'],[9,'09 s'],[10,'10 s'],[100,'100 s'],[120,'120 s']]){context.voiceSeconds=seconds-1;tick();assert.equal(record.textContent,label);}
  handlers['native-voice-result']({detail:{data:'AQID',duration:2}});assert.equal(context.$('#chat-native-record').href,undefined);assert.equal(context.$('#chat-native-cancel').hidden,true);assert.equal(context.$('#chat-record-send').hidden,false);assert.ok(cleared>0);assert.equal(status,'');
  handlers['native-voice-result']({detail:{recording:true}});handlers['native-voice-result']({detail:{cancelled:true}});assert.equal(context.$('#chat-native-cancel').hidden,true);assert.equal(status,'');
  runInNewContext('voiceHeld=true',context);handlers['native-voice-result']({detail:{recording:true}});assert.equal(context.$('#chat-native-cancel').hidden,true);handlers['native-voice-result']({detail:{cancelled:true}});

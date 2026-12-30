@@ -33,7 +33,6 @@
 #memoir .conversation{gap:14px;margin:0}
 #memoir .conversation>.perspective{max-width:94%;min-width:0;padding:10px 12px;background:#fffdf9}
 #memoir .conversation>.perspective.mine{background:#f7eaf0}
-#memoir .conversation>.perspective.mine>.perspective-name{text-align:right}
 #memoir .conversation>.perspective:has(.perspective-photos){width:94%}
 #memoir .perspective-name{color:#85536a;font-size:13px;margin-bottom:5px}
 #memoir .story-text{font-size:16px;line-height:1.9}
